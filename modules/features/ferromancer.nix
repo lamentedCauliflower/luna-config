@@ -40,6 +40,14 @@
         # For the research skill's web_search.
         webSearch.apiKeyFile = "/run/secrets/braveSearchAPIKey";
 
+        # Rust builds took 8-25 min each on the default 4 vCPU / 8 GiB with 4 Runs at once, and Runs hit the 2 h timeout.
+        # luna has 16 threads (old E5620s); this leaves it half of them.
+        vm = {
+          vcpu = 8;
+          memory = 12288;
+          maxConcurrentRuns = 3;
+        };
+
         # Names picked in pi: the DeepSeek Agents chose their own; DeepSeek named the Claude ones.
         agents =
           let
