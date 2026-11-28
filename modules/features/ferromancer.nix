@@ -20,6 +20,15 @@
         braveSearchAPIKey = { };
       };
 
+      # The VM's images live on the RAID, not on / (a 5400 rpm laptop HDD, where one
+      # fsync took ~0.4 s under load against ~1 ms here): Postgres commits, container
+      # writes and builds stalled behind it and Runs timed out. ferro is the only
+      # microVM. The RAID mount is nofail, so the VM must wait for it: without it,
+      # the VM would start on an empty directory on /, as a fresh Ferro.
+      microvm.stateDir = "/mnt/raidDrive/microvms";
+      systemd.services."microvm@ferro".unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
+      systemd.services."microvm-virtiofsd@ferro".unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
+
       # The VM runs on the nixpkgs Ferromancer is tested against (its gt needs
       # a newer Go than luna's), not luna's. A bump of that pin starts a fresh
       # Nix store image (see the module's volume naming).
