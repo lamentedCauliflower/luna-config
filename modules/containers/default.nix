@@ -20,6 +20,7 @@
         self.nixosModules.giteaContainer
         self.nixosModules.hermesContainer
         self.nixosModules.minecraftContainer
+        self.nixosModules.runwayContainer
       ];
 
     };
