@@ -842,8 +842,25 @@
         "nur": "nur",
         "nvf": "nvf",
         "open-code": "open-code",
+        "runway": "runway",
         "sops-nix": "sops-nix",
         "stylix": "stylix"
+      }
+    },
+    "runway": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795923974,
+        "narHash": "sha256-wUevcjR7a0Wq+mdeMqfbjxLxiXxFZbiwbn7HuOeud4E=",
+        "ref": "refs/heads/main",
+        "rev": "c0de61996991d794077afe33df7ad7952517f9d8",
+        "revCount": 100,
+        "type": "git",
+        "url": "https://gitea.luna.monkeymeat.xyz/isaac/runway"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://gitea.luna.monkeymeat.xyz/isaac/runway"
       }
     },
     "sops-nix": {
