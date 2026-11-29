@@ -28,6 +28,11 @@
       microvm.stateDir = "/mnt/raidDrive/microvms";
       systemd.services."microvm@ferro".unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
       systemd.services."microvm-virtiofsd@ferro".unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
+      # The guest's RAM is its working set: luna had swapped 6.5 GB of it to
+      # /swapfile on /, and every process starting in the guest (Pi, so every
+      # Chat Run) waited on page-ins from the HDD. The host reclaims its own page
+      # cache instead.
+      systemd.services."microvm@ferro".serviceConfig.MemorySwapMax = 0;
 
       # The VM runs on the nixpkgs Ferromancer is tested against (its gt needs
       # a newer Go than luna's), not luna's. A bump of that pin starts a fresh

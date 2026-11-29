@@ -41,6 +41,7 @@ Each `hosts/<h>/default.nix` declares `flake.nixosConfigurations.<name>` and pul
 - Path: `/mnt/raidDrive/<service>`, or the service's own option pointed there (`microvm.stateDir`, a compose bind mount).
 - The mount is `nofail`, so every unit that writes there sets `unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];`. Without it a missing RAID means the unit starts on an empty directory on `/`: a VM boots as a fresh one, a database initialises empty.
 - `/var/lib/stacks/*` (the docker stacks' state, the Paperclip VM's data) and docker's data root still sit on `/`: legacy, not a template. Move one when you touch it.
+- `/swapfile` is on `/` too, so anything swapped waits on the HDD. A VM's RAM is its working set: set `serviceConfig.MemorySwapMax = 0;` on its unit (as `features/ferromancer.nix` does), and size VMs so luna's 24 GB still fits everything else.
 - Moving existing state: stop the unit, copy with `cp --sparse=always -p`, fix ownership, and only then switch. A switch before the copy starts the service on the new, empty path.
 
 ## Directory map
