@@ -129,9 +129,12 @@
         reverse_proxy 192.168.0.10:8123
       '';
 
+      # On the RAID, not / (see AGENTS.md, Storage on lunaServer): page-ins from
+      # the HDD stalled everything swapped. The RAID is nofail; without it this
+      # swap just fails to activate.
       swapDevices = [
         {
-          device = "/swapfile";
+          device = "/mnt/raidDrive/swapfile";
           size = 16 * 1024;
         }
       ];
