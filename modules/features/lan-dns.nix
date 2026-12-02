@@ -41,6 +41,13 @@
         };
       };
 
+      # luna itself resolves through tailscale/public DNS, where these names
+      # don't exist, yet its own flake inputs live at gitea.luna.monkeymeat.xyz.
+      # /etc/hosts makes that independent of any resolver being up.
+      networking.hosts.${ip} = map (s: "${s.subdomain}.${vhosts.httpsDomain}") (
+        builtins.attrValues vhosts.services
+      );
+
       # Route every container on this host through it too, so they reach the
       # LAN vhosts. Strict single entry (no fallback): same as the LAN gets.
       virtualisation.docker.daemon.settings.dns = [ ip ];
