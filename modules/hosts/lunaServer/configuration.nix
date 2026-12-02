@@ -18,6 +18,9 @@
         self.nixosModules.autoUpdate
 
         self.nixosModules.dockerFullStack
+        self.nixosModules.jellyfin
+        self.nixosModules.navidrome
+        self.nixosModules.transmission
 
         self.nixosModules.lunaNFSServer
         self.nixosModules.lunaSambaServer

@@ -7,7 +7,7 @@
     }:
     {
       imports = [
-        self.nixosModules.dockerMediaStack
+        self.nixosModules.arrStackContainer
         self.nixosModules.docker
         self.nixosModules.dockerAutoUpdate
         # Obselete

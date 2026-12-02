@@ -1,4 +1,4 @@
-{ username, ... }:
+{ ... }:
 
 {
   flake.nixosModules.arrStackContainer =
@@ -16,6 +16,9 @@
       # nl-ams-wg-201.mullvad.ts.net. IP, not hostname: containerboot's
       # `tailscale up` can't resolve hostnames before the netmap exists.
       exitNode = "100.123.199.85";
+      # Native transmission's netns address (features/transmission.nix). The
+      # download clients configured as `transmission:9091` keep working.
+      transmissionAddr = "10.201.0.2";
     in
     {
 
@@ -25,8 +28,6 @@
       # Shared by every service in the stack; unused vars are ignored per image.
       sops.templates."arrStack.env" = {
         content = ''
-          USER=${username}
-          PASS=${config.sops.placeholder.arrStackApiKey}
           PROWLARR__AUTH__APIKEY=${config.sops.placeholder.arrStackApiKey}
           SONARR__AUTH__APIKEY=${config.sops.placeholder.arrStackApiKey}
           RADARR__AUTH__APIKEY=${config.sops.placeholder.arrStackApiKey}
@@ -45,8 +46,9 @@
       environment.etc."${dir}/compose.yaml".text = /* yaml */ ''
         name: Arr Stack
         services:
-          # transmission, prowlarr, slskd and flaresolverr share this netns, so their outbound
+          # prowlarr, slskd and flaresolverr share this netns, so their outbound
           # traffic leaves via the Mullvad exit node. Their ports live here too.
+          # Transmission is native now, in its own netns (features/transmission.nix).
           tailscale:
             image: tailscale/tailscale:latest
             hostname: luna-arr
@@ -74,28 +76,12 @@
               - NET_RAW
             networks:
               default:
-                aliases: [transmission, prowlarr, slskd]
+                aliases: [prowlarr, slskd]
             ports:
-              - 9091:9091
-              - 51413:51413
-              - 51413:51413/udp
               - 9696:9696
               - 5030:5030
               - 5031:5031
               - 50300:50300
-            restart: unless-stopped
-
-          transmission:
-            image: lscr.io/linuxserver/transmission:latest
-            network_mode: service:tailscale
-            env_file:
-              - ${config.sops.templates."arrStack.env".path}
-            environment:
-              - PUID=1000
-              - PGID=1000
-            volumes:
-              - /etc/${dir}/transmission:/config
-              - ${torrent_dir}:/downloads
             restart: unless-stopped
 
           prowlarr:
@@ -117,6 +103,7 @@
             restart: unless-stopped
 
           sonarr:
+            extra_hosts: ["transmission:${transmissionAddr}"]
             image: lscr.io/linuxserver/sonarr:latest
             env_file:
               - ${config.sops.templates."arrStack.env".path}
@@ -133,6 +120,7 @@
             restart: unless-stopped
 
           radarr:
+            extra_hosts: ["transmission:${transmissionAddr}"]
             image: lscr.io/linuxserver/radarr:latest
             env_file:
               - ${config.sops.templates."arrStack.env".path}
@@ -148,6 +136,7 @@
             restart: unless-stopped
 
           lidarr:
+            extra_hosts: ["transmission:${transmissionAddr}"]
             image: lscr.io/linuxserver/lidarr:nightly
             env_file:
               - ${config.sops.templates."arrStack.env".path}
@@ -197,6 +186,7 @@
           # Same /downloads path as transmission so orphan/hardlink checks resolve.
           cleanuparr:
             image: ghcr.io/cleanuparr/cleanuparr:latest
+            extra_hosts: ["transmission:${transmissionAddr}"]
             environment:
               - PUID=1000
               - PGID=1000
@@ -229,18 +219,12 @@
           9696
           8989
           7878
-          9091
-          51413
           8686
           5030
           5031
           50300
           5055
           11011
-        ];
-
-        allowedUDPPorts = [
-          51413
         ];
       };
 
@@ -250,7 +234,6 @@
             sonarr = "127.0.0.1:8989";
             radarr = "127.0.0.1:7878";
             prowlarr = "127.0.0.1:9696";
-            transmission = "127.0.0.1:9091";
             lidarr = "127.0.0.1:8686";
             soulseek = "127.0.0.1:5030";
             seer = "127.0.0.1:5055";
