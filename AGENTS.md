@@ -40,7 +40,7 @@ Each `hosts/<h>/default.nix` declares `flake.nixosConfigurations.<name>` and pul
 
 - Path: `/mnt/raidDrive/<service>`, or the service's own option pointed there (`microvm.stateDir`, a compose bind mount).
 - The mount is `nofail`, so every unit that writes there sets `unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];`. Without it a missing RAID means the unit starts on an empty directory on `/`: a VM boots as a fresh one, a database initialises empty.
-- `/var/lib/stacks/*` (the docker stacks' state, the Paperclip VM's data) and docker's data root still sit on `/`: legacy, not a template. Move one when you touch it.
+- Docker's data root is `/mnt/raidDrive/docker`, and `docker.service` requires the mount, so every compose stack is gated on it. The stacks' state left in `/etc/stacks/*` (arr, jellyfin, navidrome, pihole configs) still sits on `/`: legacy, not a template. Move one when you touch it.
 - Swap is `/mnt/raidDrive/swapfile`. A VM's RAM is still its working set: set `serviceConfig.MemorySwapMax = 0;` on its unit (as `features/ferromancer.nix` does), and size VMs so luna's 24 GB still fits everything else.
 - Moving existing state: stop the unit, copy with `cp --sparse=always -p`, fix ownership, and only then switch. A switch before the copy starts the service on the new, empty path.
 
@@ -68,7 +68,7 @@ There is no lint/format/typecheck/CI. Verify changes by building the affected ho
 
 Hermes Agent runs as a docker compose stack from the upstream `nousresearch/hermes-agent` image (`modules/containers/hermes.nix`, `hermesContainer`, reached through `dockerFullStack`). **One container**: each **Hermes Profile** is a supervised gateway (s6 slot) inside it, never a container each — two gateway processes on one data dir corrupt sessions and memories. Profiles are declared in the module's `profiles` attrset, which drives published ports and each profile's `API_SERVER_*` keys; `hermes profile create` itself runs at start because s6 slots only exist at runtime.
 
-State is `/var/lib/stacks/hermes` (isaac:users via `HERMES_UID`/`HERMES_GID`, 0700), including the `.env` holding every API key — deliberately **not** sops, see ADR 0007. Ports publish to `127.0.0.1` only; caddy fronts the dashboard (9119) at `hermes.luna.monkeymeat.xyz`. `/var/run/docker.sock` is never mounted.
+State is `/mnt/raidDrive/hermes` (isaac:users via `HERMES_UID`/`HERMES_GID`, 0700), including the `.env` holding every API key — deliberately **not** sops, see ADR 0007. Ports publish to `127.0.0.1` only; caddy fronts the dashboard (9119) at `hermes.luna.monkeymeat.xyz`. `/var/run/docker.sock` is never mounted.
 
 The **Hermes VM** (`modules/features/hermes-vm.nix`, ADR 0001) is deprecated and imported by nothing. Do not add it back, and never import it alongside `hermesContainer` — both declare the `hermes` lanVhost, so it is an eval conflict. Rationale for the move: ADR `docs/adr/0007-hermes-agent-in-official-docker-image.md`. Don't call Hermes `microvm` or `hernes-vm`: the one microVM on luna is the **Paperclip VM** (`features/paperclip-vm.nix`, ADR 0009). See `CONTEXT.md` for the full glossary.
 

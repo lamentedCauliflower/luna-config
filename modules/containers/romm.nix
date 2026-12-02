@@ -9,6 +9,7 @@
     }:
     let
       dir = "stacks/romm";
+      dataDir = "/mnt/raidDrive/romm";
     in
 
     {
@@ -56,8 +57,8 @@
               - STEAMGRIDDB_API_KEY="''${STEAMGRIDDB_KEY}"
               - HASHEOUS_API_ENABLED=true # https://docs.romm.app/latest/Getting-Started/Metadata-Providers/#hasheous
             volumes:
-              - /var/lib/${dir}/resources/:/romm/resources # Resources fetched from IGDB (covers, screenshots, etc.)
-              - /var/lib/${dir}/redis/:/redis-data # Cached data for background tasks
+              - ${dataDir}/resources/:/romm/resources # Resources fetched from IGDB (covers, screenshots, etc.)
+              - ${dataDir}/redis/:/redis-data # Cached data for background tasks
               - /mnt/raidDrive/media/Games/Roms/:/romm/library # Your game library. Check https://docs.romm.app/latest/Getting-Started/Folder-Structure/ for more details.
               - /mnt/raidDrive/media/Games/RommAssets/:/romm/assets # Uploaded saves, states, etc.
               - /etc/${dir}/config/:/romm/config # (Optional) Path where config.yml is stored
@@ -78,7 +79,7 @@
               - MARIADB_USER=romm-user
               - MARIADB_PASSWORD="''${ROMM_SECRET}"
             volumes:
-              - /var/lib/${dir}/mariadb/:/var/lib/mysql
+              - ${dataDir}/mariadb/:/var/lib/mysql
             healthcheck:
               test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
               start_period: 30s
@@ -94,6 +95,7 @@
           "docker.service"
           "docker.socket"
         ];
+        unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
         path = [ pkgs.docker ];
         script = ''
           docker compose --env-file ${config.sops.templates."romm.env".path} -f /etc/${dir}/compose.yaml up

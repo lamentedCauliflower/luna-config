@@ -38,7 +38,7 @@
         self.nixosModules.syncthing
 
         self.nixosModules.honcho
-        # Disabled: replaced by ferromancer. Data stays in /var/lib/stacks/paperclip.
+        # Disabled: replaced by ferromancer. Data stays in /mnt/raidDrive/paperclip.
         # self.nixosModules.paperclipVm
         self.nixosModules.ferromancer
         self.nixosModules.taskchampionSyncServer
@@ -128,6 +128,12 @@
       services.caddy.virtualHosts."homeassistant.monkeymeat.xyz".extraConfig = ''
         reverse_proxy 192.168.0.10:8123
       '';
+
+      # Docker's data root (images, containers, named volumes) on the RAID too.
+      # Every compose stack runs through this daemon, so gating it on the mount
+      # keeps all of them off an empty directory on / when the RAID is missing.
+      virtualisation.docker.daemon.settings.data-root = "/mnt/raidDrive/docker";
+      systemd.services.docker.unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
 
       # On the RAID, not / (see AGENTS.md, Storage on lunaServer): page-ins from
       # the HDD stalled everything swapped. The RAID is nofail; without it this

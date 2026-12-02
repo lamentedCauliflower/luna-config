@@ -9,6 +9,7 @@
     }:
     let
       dir = "stacks/gitea";
+      dataDir = "/mnt/raidDrive/gitea";
       webUiPort = 3000;
     in
     {
@@ -56,7 +57,7 @@
             networks:
               - gitea
             volumes:
-              - /var/lib/${dir}/data:/data
+              - ${dataDir}/data:/data
               - /etc/timezone:/etc/timezone:ro
               - /etc/localtime:/etc/localtime:ro
             ports:
@@ -76,7 +77,7 @@
             networks:
               - gitea
             volumes:
-              - /var/lib/${dir}/postgres:/var/lib/postgresql/data
+              - ${dataDir}/postgres:/var/lib/postgresql/data
 
 
       '';
@@ -87,6 +88,7 @@
           "docker.service"
           "docker.socket"
         ];
+        unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
         path = [ pkgs.docker ];
         script = ''
           docker compose -f /etc/${dir}/compose.yaml up

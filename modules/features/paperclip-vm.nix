@@ -7,7 +7,7 @@
     { config, lib, pkgs, ... }:
     let
       name = "paperclip";
-      dataDir = "/var/lib/stacks/paperclip";
+      dataDir = "/mnt/raidDrive/paperclip";
       port = 3100;
       sshPort = 2222;
 
@@ -114,8 +114,8 @@
             # is a ceiling rather than a reservation.
             balloon = true;
 
-            # Data stays where the docker stack kept it: host backups and the
-            # snapshot above keep working unchanged.
+            # The guest sees /paperclip whatever the host path is, so the
+            # paths stored in Paperclip's database survive the host move.
             shares = [
               {
                 proto = "virtiofs";

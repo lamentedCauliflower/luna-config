@@ -9,7 +9,7 @@
     }:
     let
       dir = "stacks/hermes";
-      dataDir = "/var/lib/${dir}";
+      dataDir = "/mnt/raidDrive/hermes";
       composeFile = "/etc/${dir}/compose.yaml";
 
       # The image remaps its `hermes` user to HERMES_UID/HERMES_GID at boot
@@ -323,6 +323,8 @@
           "docker.service"
           "docker.socket"
         ];
+        # preStart writes the .env into ${dataDir}; the RAID is nofail.
+        unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
         # coreutils/gnused/gnugrep are already in every unit's default path.
         path = [ pkgs.docker ];
 
