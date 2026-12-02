@@ -19,7 +19,8 @@
         self.nixosModules.giteaContainer
         self.nixosModules.hermesContainer
         self.nixosModules.minecraftContainer
-        self.nixosModules.runwayContainer
+        # Temporarily disabled. Data stays in /mnt/raidDrive/runway.
+        # self.nixosModules.runwayContainer
       ];
 
     };
