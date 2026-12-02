@@ -142,6 +142,10 @@
       systemd.services.transmission-setup.unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
       systemd.services.transmission = {
         bindsTo = [ "vpn-netns.service" ];
+        # Nothing in the nixpkgs module pulls transmission-setup in: with the
+        # default home, StateDirectory= happens to create the settings dir it
+        # makes, but under ours BindPaths= fails on it missing.
+        requires = [ "transmission-setup.service" ];
         wants = [ "tailscaled-vpn.service" ];
         after = [
           "vpn-netns.service"
