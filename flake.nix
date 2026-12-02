@@ -71,6 +71,20 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    ferromancer = {
+      url = "git+https://gitea.luna.monkeymeat.xyz/isaac/ferromancer";
+      # nixpkgs not followed: the VM runs on Ferromancer's own pin (see
+      # features/ferromancer.nix). microvm is, so there is one host module.
+      inputs.microvm.follows = "microvm";
+    };
+
+    # Mirror of ferro/runway on Ferromancer. Source only: containers/runway.nix
+    # builds the Worker's image from its Dockerfile.
+    runway = {
+      url = "git+https://gitea.luna.monkeymeat.xyz/isaac/runway";
+      flake = false;
+    };
+
     # CreamLinux ships default.nix/package.nix, not a flake, so it is consumed
     # with `import` (see features/games/creamapi.nix).
     creamlinux = {

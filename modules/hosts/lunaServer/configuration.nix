@@ -41,10 +41,7 @@
         self.nixosModules.honcho
         # Disabled: replaced by ferromancer. Data stays in /mnt/raidDrive/paperclip.
         # self.nixosModules.paperclipVm
-        # Temporarily disabled. Re-enabling needs the `ferromancer` flake input
-        # back: url = "git+https://gitea.luna.monkeymeat.xyz/isaac/ferromancer",
-        # inputs.microvm.follows = "microvm" (nixpkgs deliberately not followed).
-        # self.nixosModules.ferromancer
+        self.nixosModules.ferromancer
         self.nixosModules.taskchampionSyncServer
 
       ];

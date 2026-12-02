@@ -19,9 +19,7 @@
         self.nixosModules.giteaContainer
         self.nixosModules.hermesContainer
         self.nixosModules.minecraftContainer
-        # Temporarily disabled. Data stays in /mnt/raidDrive/runway. Re-enabling
-        # needs the `runway` flake input back (git+https://gitea.luna.monkeymeat.xyz/isaac/runway, flake = false).
-        # self.nixosModules.runwayContainer
+        self.nixosModules.runwayContainer
       ];
 
     };
