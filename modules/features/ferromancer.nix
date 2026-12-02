@@ -222,6 +222,10 @@
       # the guest's loopback, so only browsers and clone URLs see this.
       microvm.vms.ferro.config = {
         ferromancer.rootUrl = lib.mkForce "https://${host}/gitea/";
+        # The guest's read-only store is an image in luna's /nix/store, on the HDD, which microvm.nix
+        # opens with O_DIRECT: every page the guest evicted and needed again was a random read there
+        # (most of its reads while it sat at 100% busy). The host's page cache keeps them instead.
+        microvm.storeDiskDirect = false;
         # Reached by caddy on luna only, not the LAN.
         microvm.forwardPorts = lib.mkForce [
           {
