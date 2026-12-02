@@ -115,7 +115,7 @@ _Avoid_: calling it a sync or a download; also "the NFS music share", which is t
 - The HMD's DP output is left out of the Hyprland monitor rules on purpose — Hyprland excludes non-desktop displays so the **XR Runtime** can take the panel directly.
 - **Printing** and scanning are enabled on cleoDesktop and yuroLaptop only; lunaServer is headless and mewoSteamdeck is opt-in.
 - the HP OfficeJet Pro 7740 is reached as a **Discovered Queue**; no host declares it by address.
-- `nssmdns4` is deliberately off wherever **Printing** is enabled, so `.local` names keep resolving through pihole (docs/adr/0005).
+- `nssmdns4` is deliberately off wherever **Printing** is enabled, so `.local` names keep resolving through luna's dnsmasq (`features/lan-dns.nix`) (docs/adr/0005).
 - cleoDesktop runs a **Stream Session** for game streaming; Sunshine captures its **Virtual Output** through KDE screencasting and Moonlight on mewoSteamdeck consumes it.
 - the **Stream Session** cannot capture a GNOME session: Sunshine has no xdg-desktop-portal backend, which is the whole reason it is Plasma (docs/adr/0006).
 - `nixosModules.gameStreaming` forces `services.displayManager.defaultSession = "hyprland"`, because enabling Plasma would otherwise move ly's default login session away from Hyprland.

@@ -34,8 +34,8 @@
         # untouched. Enabling it inserts `mdns4_minimal [NOTFOUND=return]`
         # ahead of dns, which claims any *two-label* .local name; three-label
         # names like jellyfin.luna.local fall through safely, but the bare
-        # `luna.local` record pihole serves (address=/.luna.local/ in
-        # containers/pihole.nix) would resolve via mDNS, find no responder,
+        # `luna.local` record luna's dnsmasq serves (address=/.luna.local/ in
+        # features/lan-dns.nix) would resolve via mDNS, find no responder,
         # and stop there. /etc/mdns.allow cannot rescue it — the minimal
         # module does not read that file.
         nssmdns4 = false;

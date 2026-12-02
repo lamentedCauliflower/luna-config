@@ -25,6 +25,7 @@
         self.nixosModules.sshServer
         self.nixosModules.caddy
         self.nixosModules.tailscale
+        self.nixosModules.lanDns
 
         self.nixosModules.ukLocalisation
         self.nixosModules.basicUtils

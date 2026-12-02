@@ -40,7 +40,7 @@ Each `hosts/<h>/default.nix` declares `flake.nixosConfigurations.<name>` and pul
 
 - Path: `/mnt/raidDrive/<service>`, or the service's own option pointed there (`microvm.stateDir`, a compose bind mount).
 - The mount is `nofail`, so every unit that writes there sets `unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];`. Without it a missing RAID means the unit starts on an empty directory on `/`: a VM boots as a fresh one, a database initialises empty.
-- Docker's data root is `/mnt/raidDrive/docker`, and `docker.service` requires the mount, so every compose stack is gated on it. The stacks' state left in `/etc/stacks/*` (arr, jellyfin, navidrome, pihole configs) still sits on `/`: legacy, not a template. Move one when you touch it.
+- Docker's data root is `/mnt/raidDrive/docker`, and `docker.service` requires the mount, so every compose stack is gated on it. The stacks' state left in `/etc/stacks/*` (arr, jellyfin, navidrome configs) still sits on `/`: legacy, not a template. Move one when you touch it.
 - Swap is `/mnt/raidDrive/swapfile`. A VM's RAM is still its working set: set `serviceConfig.MemorySwapMax = 0;` on its unit (as `features/ferromancer.nix` does), and size VMs so luna's 24 GB still fits everything else.
 - Moving existing state: stop the unit, copy with `cp --sparse=always -p`, fix ownership, and only then switch. A switch before the copy starts the service on the new, empty path.
 

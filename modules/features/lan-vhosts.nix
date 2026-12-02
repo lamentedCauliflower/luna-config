@@ -47,7 +47,7 @@
               default = "${dnsName}.monkeymeat.xyz";
               description = ''
                 Real-zone suffix every LAN vhost is served on. The names get no
-                public DNS record — pihole answers them for the LAN and the
+                public DNS record — luna's dnsmasq (lan-dns.nix) answers them for the LAN and the
                 tailnet — so Let's Encrypt can't reach them for an HTTP challenge.
                 One wildcard cert, issued over Cloudflare DNS-01 by
                 nixosModules.caddy, covers them all.
@@ -66,7 +66,7 @@
               description = ''
                 Source ranges allowed to reach a LAN vhost; everything else gets a
                 403. Covers loopback, the LAN itself, docker's bridge networks
-                (containers resolve these names through pihole and so arrive from
+                (containers resolve these names through luna's dnsmasq and so arrive from
                 172.16/12, not from loopback) and tailscale's CGNAT range.
               '';
             };
