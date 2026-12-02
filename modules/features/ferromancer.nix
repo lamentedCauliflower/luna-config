@@ -226,6 +226,24 @@
         # opens with O_DIRECT: every page the guest evicted and needed again was a random read there
         # (most of its reads while it sat at 100% busy). The host's page cache keeps them instead.
         microvm.storeDiskDirect = false;
+        # Swap for the guest, which has none of its own: with it, Runs' builds push their cold pages out
+        # instead of Gitea's executables. Its image is beside the others on the RAID (sparse; O_DIRECT,
+        # so swapped pages do not sit in luna's page cache too). microvm.nix cannot mkswap a raw
+        # volume, so the volume is ext4 and NixOS makes the swapfile in it.
+        microvm.volumes = lib.mkAfter [
+          {
+            image = "swap.img";
+            mountPoint = "/swap";
+            size = 9 * 1024; # MiB: the swapfile, plus ext4's own
+            direct = true;
+          }
+        ];
+        swapDevices = [
+          {
+            device = "/swap/swapfile";
+            size = 8 * 1024;
+          }
+        ];
         # Reached by caddy on luna only, not the LAN.
         microvm.forwardPorts = lib.mkForce [
           {
