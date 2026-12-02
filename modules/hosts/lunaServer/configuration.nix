@@ -73,11 +73,12 @@
           # bzImage + initrd, so an unbounded menu fills it and every
           # bootloader install then fails. Bound the retained generations.
           configurationLimit = 10;
+          # GRUB sits at the ESP's fallback path (EFI/BOOT/BOOTX64.EFI), so the
+          # disk boots with no NVRAM entry: luna's root was installed from
+          # another machine, whose firmware this must not touch.
+          efiInstallAsRemovable = true;
         };
-        efi = {
-          canTouchEfiVariables = true;
-          efiSysMountPoint = "/boot/efi";
-        };
+        efi.efiSysMountPoint = "/boot";
       };
 
       networking.networkmanager = {

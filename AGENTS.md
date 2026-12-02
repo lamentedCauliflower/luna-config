@@ -36,7 +36,7 @@ Each `hosts/<h>/default.nix` declares `flake.nixosConfigurations.<name>` and pul
 
 ## Storage on lunaServer
 
-`/` is a single 5400 rpm laptop HDD; `/mnt/raidDrive` is the PERC RAID (XFS), ~1 ms per fsync against ~0.4 s on `/` under load. Put every workload's writable state on the RAID: VM images, database and container data dirs, bind mounts, build caches, downloads. `/` carries the OS and the Nix store only. Ferro's Runs timed out until its VM images moved (`features/ferromancer.nix`).
+`/` is a 120 GB SSD (it replaced a dying 5400 rpm laptop HDD, which once timed out Ferro's Runs); `/mnt/raidDrive` is the PERC RAID (XFS) with terabytes free. Put every workload's writable state on the RAID: VM images, database and container data dirs, bind mounts, build caches, downloads. `/` carries the OS and the Nix store only.
 
 - Path: `/mnt/raidDrive/<service>`, or the service's own option pointed there (`microvm.stateDir`, a compose bind mount).
 - The mount is `nofail`, so every unit that writes there sets `unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];`. Without it a missing RAID means the unit starts on an empty directory on `/`: a VM boots as a fresh one, a database initialises empty.
