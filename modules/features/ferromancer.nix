@@ -62,6 +62,9 @@
           maxConcurrentRuns = 3;
         };
 
+        # Resolves conflicts at the front of a Merge Queue (ADR 0005); required with reviewers. juno, the backend implementer, since most repos are Rust.
+        merger = "juno";
+
         # Names picked in pi: the DeepSeek Agents chose their own; DeepSeek named the Claude ones.
         agents =
           let
