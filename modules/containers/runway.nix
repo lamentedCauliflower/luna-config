@@ -24,6 +24,17 @@
       apiPort = 18080;
       adminPort = 18081;
       apiHost = "runway.${config.hostConfig.lanVhosts.httpsDomain}";
+      # The Dockerfile's `cargo clean -p` only cleans the dev profile, and the
+      # store's mtime-1 sources look older than its stub build, so the release
+      # build kept the stub `fn main() {}` binaries: both services exited 0 at
+      # once. --replace-fail: this fails the build once upstream fixes it.
+      src = pkgs.applyPatches {
+        name = "runway-source";
+        src = inputs.runway;
+        postPatch = ''
+          substituteInPlace Dockerfile --replace-fail 'cargo clean -p' 'cargo clean --release -p'
+        '';
+      };
     in
     {
 
@@ -82,7 +93,7 @@
             # cached layers make that quick, and a bump of the runway input
             # changes this file, so the unit restarts and rebuilds. The nightly
             # docker-auto-update fails to pull this tag and skips it.
-            build: ${inputs.runway}
+            build: ${src}
             image: runway-worker:local
             pull_policy: build
             restart: always
@@ -105,7 +116,7 @@
             # The Worker's image with runway-api as entrypoint. Starts and
             # upgrades with the Worker in the same `up` (README, "Upgrading the
             # deployed stack": the first release with it must not start alone).
-            build: ${inputs.runway}
+            build: ${src}
             image: runway-api:local
             pull_policy: build
             restart: always
