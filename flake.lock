@@ -850,11 +850,11 @@
     "runway": {
       "flake": false,
       "locked": {
-        "lastModified": 1795923974,
-        "narHash": "sha256-wUevcjR7a0Wq+mdeMqfbjxLxiXxFZbiwbn7HuOeud4E=",
+        "lastModified": 1796334143,
+        "narHash": "sha256-pwr+vevtA4GcItDuTQ5v9ITtwhirQg+Lyd99ZvXdHxU=",
         "ref": "refs/heads/main",
-        "rev": "c0de61996991d794077afe33df7ad7952517f9d8",
-        "revCount": 100,
+        "rev": "b41109be1db08f763c9d4db49c73e2d27343c40c",
+        "revCount": 242,
         "type": "git",
         "url": "https://gitea.luna.monkeymeat.xyz/isaac/runway"
       },

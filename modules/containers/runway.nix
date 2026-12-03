@@ -3,10 +3,12 @@
 {
   # Runway (gitea.luna.monkeymeat.xyz/isaac/runway, a mirror of ferro/runway
   # on Ferromancer): the Worker crawls firstVIEW into a Postgres catalogue and
-  # stores the Renditions in RustFS (S3). The repo's own docker-compose.yml
+  # stores the Renditions in RustFS (S3); runway-api serves that catalogue as
+  # the Catalogue API and the Admin Console. The repo's own docker-compose.yml
   # carries test defaults; this is its production shape (README, "Production
-  # settings"): oldest Season first, real secrets, a Storage Budget. No port is
-  # published: the three reach each other on the compose network.
+  # settings"): oldest Season first, real secrets, a Storage Budget. Only the
+  # api publishes ports, on loopback for caddy; the rest stay on the compose
+  # network.
   flake.nixosModules.runwayContainer =
     {
       pkgs,
@@ -18,6 +20,10 @@
       dataDir = "/mnt/raidDrive/runway";
       db = config.sops.templates."runway-db.env".path;
       s3 = config.sops.templates."runway-s3.env".path;
+      # Not upstream's 8080/8081: ferromancer holds 8081 on luna.
+      apiPort = 18080;
+      adminPort = 18081;
+      apiHost = "runway.${config.hostConfig.lanVhosts.httpsDomain}";
     in
     {
 
@@ -94,7 +100,41 @@
               # firstVIEW's whole archive would fill the RAID. At the budget the
               # Worker stops downloading and keeps discovering; raise it here.
               - RUNWAY_STORAGE_BUDGET=3TB
+
+          api:
+            # The Worker's image with runway-api as entrypoint. Starts and
+            # upgrades with the Worker in the same `up` (README, "Upgrading the
+            # deployed stack": the first release with it must not start alone).
+            build: ${inputs.runway}
+            image: runway-api:local
+            pull_policy: build
+            restart: always
+            entrypoint: ["/usr/local/bin/runway-api"]
+            depends_on:
+              - postgres
+              - rustfs
+            env_file:
+              - ${db}
+              - ${s3}
+            ports:
+              - "127.0.0.1:${toString apiPort}:8080"
+              - "127.0.0.1:${toString adminPort}:8081"
+            environment:
+              - RUNWAY_S3_ENDPOINT=http://rustfs:9000
+              - RUNWAY_S3_ACCESS_KEY_ID=runway
+              # 0.0.0.0 inside the container so the published ports reach it.
+              - RUNWAY_API_LISTEN=0.0.0.0:8080
+              - RUNWAY_ADMIN_LISTEN=0.0.0.0:8081
+              # Clients load Renditions from URLs built on this.
+              - RUNWAY_API_PUBLIC_URL=https://${apiHost}
       '';
+
+      # Both LAN-only. Caddy sets X-Forwarded-Proto (the Console's Secure
+      # cookie) and passes Sec-Fetch-Site through, as the README asks.
+      hostConfig.lanVhosts.services = {
+        runway.upstream = "127.0.0.1:${toString apiPort}";
+        runway-admin.upstream = "127.0.0.1:${toString adminPort}";
+      };
 
       systemd.services.runway = {
         wantedBy = [ "multi-user.target" ];
