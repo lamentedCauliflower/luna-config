@@ -129,11 +129,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796311532,
-        "narHash": "sha256-Uayl1Ta46751osGLrft3nIUlQiYDgtTOAFRgmgoTZIc=",
+        "lastModified": 1796346197,
+        "narHash": "sha256-OwOOR+MfETwAgaz0OdDPLHdEAsyZQSsxnUgEiGtce6g=",
         "ref": "refs/heads/main",
-        "rev": "61c3fea0f43db799e30346507bfd95ce7d068bbd",
-        "revCount": 277,
+        "rev": "bbf6b9e7100b0dda81afd9e856db14ccaf70e8d9",
+        "revCount": 289,
         "type": "git",
         "url": "https://gitea.luna.monkeymeat.xyz/isaac/ferromancer"
       },
