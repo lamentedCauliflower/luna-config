@@ -9,6 +9,7 @@
         self.nixosModules.mewoSteamdeckHardware
 
         self.nixosModules.sopsBase
+        self.nixosModules.userPasswords
         self.nixosModules.nixGc
 
         self.nixosModules.sshServer
