@@ -354,6 +354,17 @@
             # BindPaths= fails on the dirs it creates.
             transmission.requires = [ "transmission-setup.service" ];
 
+            # tailscaled reports Running before the netmap's peers arrive, and
+            # until they do `tailscale set` can't find the exit node by name.
+            # Retry until it can; the kill switch holds traffic meanwhile.
+            tailscaled-set = {
+              serviceConfig = {
+                Restart = "on-failure";
+                RestartSec = 5;
+              };
+              unitConfig.StartLimitIntervalSec = 0;
+            };
+
             # No NixOS module for it. Its links to Transmission and the arrs,
             # and its own login, are set in its UI.
             cleanuparr = {
