@@ -62,10 +62,10 @@
       };
       secret = credential: { _secret = "/run/credentials/@system/${credential}"; };
 
-      # A Mullvad node by name, not its tailnet IP: Tailscale renumbers them,
-      # and a stale IP is no exit node at all, so the kill switch cuts the
-      # guest off. The name is looked up in the netmap, needing no DNS.
-      exitNode = "nl-ams-wg-201.mullvad.ts.net";
+      # The Mullvad node the guest prefers. Picked by name from the netmap
+      # (tailscale-exit-node below), never by a pinned tailnet IP: Tailscale
+      # renumbers them, and a stale IP is no exit node at all.
+      exitNode = "nl-ams-wg-201";
 
       # The owner the linuxserver images (PUID/PGID 1000) wrote the library
       # and downloads with, so no chown: every app that writes them runs as it.
@@ -172,18 +172,13 @@
           services.tailscale = {
             enable = true;
             authKeyFile = "/run/credentials/@system/tailscale-auth-key";
-            # Login can't name the exit node (no netmap yet), so `tailscale
-            # set` picks it once logged in, on every tailscaled start. --reset
-            # lets a re-login drop the old exit node without complaint.
+            # Login can't name the exit node (no netmap yet); tailscale-exit-node
+            # picks it once logged in. --reset lets a re-login drop a stale one.
             extraUpFlags = [
               "--reset"
               "--hostname=luna-media"
               "--accept-dns=false"
               "--shields-up"
-            ];
-            extraSetFlags = [
-              "--exit-node=${exitNode}"
-              "--exit-node-allow-lan-access"
             ];
           };
           # Resolved through the tunnel. SLiRP's resolver would ask luna's,
@@ -354,15 +349,59 @@
             # BindPaths= fails on the dirs it creates.
             transmission.requires = [ "transmission-setup.service" ];
 
-            # tailscaled reports Running before the netmap's peers arrive, and
-            # until they do `tailscale set` can't find the exit node by name.
-            # Retry until it can; the kill switch holds traffic meanwhile.
-            tailscaled-set = {
+            # Picks the exit node from the netmap on every tailscaled start:
+            # ${exitNode}, else its city, else its country, else any Mullvad
+            # node. Only ever a *.mullvad.ts.net node, so it can't route the
+            # guest out through luna or another device. Retries (backing off to
+            # 5 min) while the netmap has no Mullvad node: tailscaled reports
+            # Running before its peers arrive, and luna-media may not have
+            # Mullvad access. The kill switch holds traffic meanwhile.
+            tailscale-exit-node = {
+              description = "Point tailscaled at a Mullvad exit node";
+              after = [
+                "tailscaled.service"
+                "tailscaled-autoconnect.service"
+              ];
+              wants = [ "tailscaled.service" ];
+              wantedBy = [ "tailscaled.service" ];
+              path = [
+                pkgs.tailscale
+                pkgs.jq
+              ];
               serviceConfig = {
+                Type = "oneshot";
                 Restart = "on-failure";
                 RestartSec = 5;
+                RestartSteps = 6;
+                RestartMaxDelaySec = 300;
               };
               unitConfig.StartLimitIntervalSec = 0;
+              script =
+                let
+                  parts = lib.splitString "-" exitNode;
+                in
+                ''
+                  st=$(tailscale status --json)
+                  pick=$(jq -r \
+                    --arg want "${exitNode}.mullvad.ts.net." \
+                    --arg city "${lib.concatStringsSep "-" (lib.take 2 parts)}-" \
+                    --arg country "${builtins.head parts}-" '
+                      [(.Peer // {})[]
+                        | select(.ExitNodeOption == true and ((.DNSName // "") | endswith(".mullvad.ts.net.")))]
+                      | sort_by(-(.Location.Priority // 0)) as $m
+                      | [$m[] | select(.DNSName == $want)]
+                        + [$m[] | select(.DNSName | startswith($city))]
+                        + [$m[] | select(.DNSName | startswith($country))]
+                        + $m
+                      | (first // empty)
+                      | "\(.TailscaleIPs[0]) \(.DNSName)"' <<<"$st")
+                  if [ -z "$pick" ]; then
+                    jq -r '"no Mullvad exit node in the netmap (\((.Peer // {}) | length) peers, \([(.Peer // {})[] | select((.DNSName // "") | endswith(".mullvad.ts.net."))] | length) Mullvad)"' <<<"$st" >&2
+                    exit 1
+                  fi
+                  tailscale set --exit-node="''${pick%% *}" --exit-node-allow-lan-access
+                  echo "exit node: ''${pick#* } (''${pick%% *})"
+                '';
             };
 
             # No NixOS module for it. Its links to Transmission and the arrs,
