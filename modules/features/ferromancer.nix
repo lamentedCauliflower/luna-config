@@ -1,8 +1,8 @@
 { inputs, ... }:
 {
-  # Ferromancer (gitea.luna.monkeymeat.xyz/isaac/ferromancer): a code factory
-  # in its own microVM with its own private Gitea, separate from the docker
-  # Gitea. Fronted by caddy (LAN-only, https); the VM's own forward is
+  # Ferromancer (github.com/lamentedCauliflower/ferromancer): a code factory
+  # in its own microVM with its own private Gitea inside the guest. Fronted
+  # by caddy (LAN-only, https); the VM's own forward is
   # loopback-only and ROOT_URL is forced to the caddy name.
   flake.nixosModules.ferromancer =
     { config, lib, pkgs, ... }:

@@ -72,7 +72,7 @@
     };
 
     ferromancer = {
-      url = "git+https://gitea.luna.monkeymeat.xyz/isaac/ferromancer";
+      url = "github:lamentedCauliflower/ferromancer";
       # nixpkgs not followed: the VM runs on Ferromancer's own pin (see
       # features/ferromancer.nix). microvm is, so there is one host module.
       inputs.microvm.follows = "microvm";
