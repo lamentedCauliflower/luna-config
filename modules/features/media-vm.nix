@@ -404,6 +404,38 @@
                 '';
             };
 
+            # Once per boot, logs whether traffic actually leaves through the
+            # exit node: there is no shell in the guest, and this is what you'd
+            # type into one. Read it on luna with
+            # journalctl -D /mnt/raidDrive/microvms/media/journal -b -u tailscale-egress-check
+            tailscale-egress-check = {
+              description = "Log whether traffic leaves through the exit node";
+              after = [ "tailscale-exit-node.service" ];
+              wantedBy = [ "tailscale-exit-node.service" ];
+              path = [
+                pkgs.tailscale
+                pkgs.jq
+                pkgs.iproute2
+                pkgs.iputils
+                pkgs.curl
+              ];
+              serviceConfig.Type = "oneshot";
+              script = ''
+                sleep 15
+                echo "== netcheck"; tailscale netcheck 2>&1 | head -12 || true
+                st=$(tailscale status --json)
+                echo "== exit node status"; jq -c '.ExitNodeStatus' <<<"$st" || true
+                echo "== exit node peer"
+                jq -c '(.ExitNodeStatus.TailscaleIPs[0] // "" | split("/")[0]) as $ip
+                  | (.Peer // {})[] | select(.TailscaleIPs[0] == $ip)
+                  | {DNSName, Online, CurAddr, Relay, RxBytes, TxBytes, LastHandshake}' <<<"$st" || true
+                echo "== ip rule"; ip rule || true
+                echo "== table 52"; ip route show table 52 | grep -v '^100\.' | head || true
+                echo "== ping 1.1.1.1"; ping -c 2 -W 3 1.1.1.1 2>&1 | tail -2 || true
+                echo "== https 1.1.1.1"; curl -sS -m 10 https://1.1.1.1/cdn-cgi/trace 2>&1 | grep -E '^(ip|loc|warp)=|curl' || true
+              '';
+            };
+
             # No NixOS module for it. Its links to Transmission and the arrs,
             # and its own login, are set in its UI.
             cleanuparr = {
