@@ -42,8 +42,8 @@
       };
 
       # luna itself resolves through tailscale/public DNS, where these names
-      # don't exist, yet its own flake inputs live at gitea.luna.monkeymeat.xyz.
-      # /etc/hosts makes that independent of any resolver being up.
+      # don't exist. /etc/hosts lets luna's own processes reach them anyway,
+      # independent of any resolver being up.
       networking.hosts.${ip} = map (s: "${s.subdomain}.${vhosts.httpsDomain}") (
         builtins.attrValues vhosts.services
       );

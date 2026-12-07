@@ -12,8 +12,8 @@
       # HERMES_UID/GID, romm's --env-file), which a bare `up -d` would drop.
       # The unit is found from the container's compose-file label -> the
       # `docker compose -f <file> up` process -> its cgroup, so new stacks are
-      # covered without registering anywhere. Pinned tags (gitea:1.25.4,
-      # postgres:14) only move within that tag.
+      # covered without registering anywhere. A pinned tag only moves within
+      # that tag.
       #
       # 03:30: before autoUpgrade (04:00) and the minecraft restart (04:30).
       systemd.services.docker-auto-update = {
