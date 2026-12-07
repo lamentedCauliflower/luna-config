@@ -1,7 +1,7 @@
 { self, username, ... }:
 {
   flake.nixosModules.lunaServerConfiguration =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       flakePath = "github:lamentedCauliflower/luna-config";
     in
@@ -60,6 +60,12 @@
       programs.nix-index-database.comma.enable = true;
 
       networking.hostName = "lunaserver";
+
+      # Whenever luna's tailscaled is logged out or stopped, it logs itself
+      # back in with this key and the flags in features/tailscale.nix (exit
+      # node, LAN routes, ssh). Same reusable key as the Media VM's node.
+      sops.secrets.arrTailscaleAuthKey = { };
+      services.tailscale.authKeyFile = config.sops.secrets.arrTailscaleAuthKey.path;
 
       nix.settings.experimental-features = [
         "nix-command"
