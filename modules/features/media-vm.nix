@@ -122,6 +122,14 @@
                 source = "/mnt/raidDrive/downloads";
                 mountPoint = downloads;
               }
+              # The guest's journal, kept across restarts and readable on luna:
+              # journalctl -D /mnt/raidDrive/microvms/media/journal
+              {
+                proto = "virtiofs";
+                tag = "journal";
+                source = "journal";
+                mountPoint = "/var/log/journal";
+              }
             ];
             # Every app's database, on its own block device: SQLite over
             # virtiofs is the risky case. Sparse, so 64 GiB is a ceiling.
