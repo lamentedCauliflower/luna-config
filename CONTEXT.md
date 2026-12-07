@@ -17,7 +17,7 @@ The retired Debian virtual machine on lunaServer that used to run the Hermes Age
 _Avoid_: using it for the current deployment — that is the **Hermes Stack**; also microvm, hernes-vm.
 
 **Paperclip VM**:
-The NixOS microVM on lunaServer (microvm.nix, `nixosModules.paperclipVm`) running the Paperclip server and, as its subprocesses, every Paperclip agent. Its state is the host's `/mnt/raidDrive/paperclip`, shared in at `/paperclip`. See docs/adr/0009.
+The retired NixOS microVM on lunaServer that ran the Paperclip server and, as its subprocesses, every Paperclip agent. Replaced by ferro and since removed from the flake; its state is left at `/mnt/raidDrive/paperclip`. See docs/adr/0009.
 _Avoid_: "the paperclip container" — the docker stack it replaced; confusing it with the **Hermes VM**, which is a different, retired libvirt guest.
 
 **Media VM**:

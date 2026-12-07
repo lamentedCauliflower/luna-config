@@ -1,7 +1,6 @@
 { ... }:
 let
-  # Commonly used agent tools. One list for both module kinds: home-manager
-  # for agents running as a user, NixOS for the Paperclip VM's agents.
+  # Commonly used agent tools, for agents running as a user.
   agentPackages =
     pkgs: with pkgs; [
       skills
@@ -64,11 +63,5 @@ in
     { pkgs, ... }:
     {
       home.packages = agentPackages pkgs;
-    };
-
-  flake.nixosModules.agentTools =
-    { pkgs, ... }:
-    {
-      environment.systemPackages = agentPackages pkgs;
     };
 }

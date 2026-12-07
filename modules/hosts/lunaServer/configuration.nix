@@ -42,8 +42,6 @@
         self.nixosModules.syncthing
 
         self.nixosModules.honcho
-        # Disabled: replaced by ferromancer. Data stays in /mnt/raidDrive/paperclip.
-        # self.nixosModules.paperclipVm
         self.nixosModules.ferromancer
         self.nixosModules.taskchampionSyncServer
 
