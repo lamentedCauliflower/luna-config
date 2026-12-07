@@ -1,0 +1,412 @@
+{ inputs, ... }:
+{
+  # The Media VM (CONTEXT.md): Jellyfin, Navidrome, the arrs, Prowlarr, the
+  # download clients and the request apps in one NixOS microVM. Everything it
+  # sends to the internet leaves through a Mullvad exit node, and nixflix
+  # declares how its apps reach each other. Why: docs/adr/0010.
+  flake.nixosModules.mediaVm =
+    { config, lib, ... }:
+    let
+      name = "media";
+      lan = config.hostConfig.lanVhosts;
+      hostConfig = config;
+
+      # The guest port, forwarded from the same port on luna's 127.0.0.1.
+      ports = {
+        sonarr = 8989;
+        radarr = 7878;
+        lidarr = 8686;
+        prowlarr = 9696;
+        transmission = 9091;
+        slskd = 5030;
+        cleanuparr = 11011;
+        seerr = 5055;
+        aurral = 3001;
+        navidrome = 4533;
+        jellyfin = 8096;
+      };
+      # Gated Apps: their own login is off, the Shared Login stands in for it.
+      gated = [
+        "sonarr"
+        "radarr"
+        "lidarr"
+        "prowlarr"
+        "transmission"
+        "slskd"
+        "cleanuparr"
+      ];
+      # Ungated Apps keep their own login. Jellyfin is public instead.
+      ungated = [
+        "seerr"
+        "aurral"
+        "navidrome"
+      ];
+
+      # Host sops secret for each guest credential. They reach the guest over
+      # fw_cfg as systemd system credentials (as in docs/adr/0009), so they
+      # never enter its store image. Every consumer reads them as root.
+      credentials = {
+        arr-api-key = "arrStackApiKey";
+        tailscale-auth-key = "arrTailscaleAuthKey";
+        jellyfin-api-key = "mediaJellyfinApiKey";
+        jellyfin-password = "mediaJellyfinPassword";
+        seerr-api-key = "mediaSeerrApiKey";
+        # The one the desktops' Navidrome Mount already logs in with.
+        navidrome-password = "navidromePassword";
+        aurral-api-key = "mediaAurralApiKey";
+        aurral-password = "mediaAurralPassword";
+        slskd-password = "mediaSlskdPassword";
+        slskd-api-key = "mediaSlskdApiKey";
+        soulseek-username = "soulseekUsername";
+        soulseek-password = "soulseekPassword";
+      };
+      secret = credential: { _secret = "/run/credentials/@system/${credential}"; };
+
+      # nl-ams-wg-201.mullvad.ts.net. IP, not hostname: nothing resolves
+      # before the tunnel is up, and the kill switch holds DNS until it is.
+      exitNode = "100.123.199.85";
+
+      # The owner the linuxserver images (PUID/PGID 1000) wrote the library
+      # and downloads with, so no chown: every app that writes them runs as it.
+      mediaUid = 1000;
+
+      media = "/data/media";
+      downloads = "/data/downloads";
+    in
+    {
+      imports = [ inputs.microvm.nixosModules.host ];
+
+      sops.secrets = lib.mapAttrs' (
+        _: secret:
+        lib.nameValuePair secret {
+          # qemu reads them at start, as the microvm user.
+          owner = "microvm";
+          restartUnits = [ "microvm@${name}.service" ];
+        }
+      ) credentials;
+
+      # Same value ferromancer.nix sets: images on the RAID, never on /.
+      microvm.stateDir = "/mnt/raidDrive/microvms";
+      systemd.services."microvm@${name}" = {
+        unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
+        serviceConfig.MemorySwapMax = 0;
+      };
+      systemd.services."microvm-virtiofsd@${name}".unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
+
+      microvm.vms.${name}.config =
+        { pkgs, ... }:
+        {
+          imports = [ inputs.nixflix.nixosModules.default ];
+
+          system.stateVersion = "25.11";
+          networking.hostName = name;
+
+          microvm = {
+            # Jellyfin transcodes on the CPU: luna has no GPU.
+            vcpu = 8;
+            mem = 6144;
+            # Idle guest memory goes back to luna: mem is a ceiling.
+            balloon = true;
+
+            shares = [
+              {
+                proto = "virtiofs";
+                tag = "media";
+                source = "/mnt/raidDrive/media";
+                mountPoint = media;
+              }
+              {
+                proto = "virtiofs";
+                tag = "downloads";
+                source = "/mnt/raidDrive/downloads";
+                mountPoint = downloads;
+              }
+            ];
+            # Every app's database, on its own block device: SQLite over
+            # virtiofs is the risky case. Sparse, so 64 GiB is a ceiling.
+            volumes = [
+              {
+                image = "var-lib.img";
+                mountPoint = "/var/lib";
+                size = 64 * 1024;
+              }
+            ];
+
+            credentialFiles = lib.mapAttrs (_: s: hostConfig.sops.secrets.${s}.path) credentials;
+
+            # SLiRP: the guest is on no network but its own, and its only way
+            # in is these forwards on luna's loopback. caddy is the one door,
+            # which is what lets the Gated Apps run without their own login.
+            interfaces = [
+              {
+                type = "user";
+                id = "media";
+                mac = "02:00:00:00:0d:01";
+              }
+            ];
+            forwardPorts = lib.mapAttrsToList (_: port: {
+              from = "host";
+              host = {
+                address = "127.0.0.1";
+                inherit port;
+              };
+              guest.port = port;
+            }) ports;
+          };
+
+          networking.firewall.allowedTCPPorts = builtins.attrValues ports;
+
+          # Out through Mullvad, the way the arr stack's sidecar and the vpn
+          # netns did it, but for the whole guest. --exit-node-allow-lan-access
+          # keeps SLiRP's own subnet (caddy's forwards) off the tunnel;
+          # shields-up keeps tailnet peers from reaching the apps around caddy.
+          services.tailscale = {
+            enable = true;
+            authKeyFile = "/run/credentials/@system/tailscale-auth-key";
+            extraUpFlags = [
+              "--hostname=luna-media"
+              "--exit-node=${exitNode}"
+              "--exit-node-allow-lan-access"
+              "--accept-dns=false"
+              "--shields-up"
+            ];
+          };
+          # Resolved through the tunnel. SLiRP's resolver would ask luna's,
+          # outside it.
+          networking.nameservers = [ "1.1.1.1" ];
+          systemd.network.networks."99-ethernet-default-dhcp".dhcpV4Config.UseDNS = false;
+
+          # Fail closed: until the exit node carries it, nothing but tailscaled's
+          # own underlay leaves the guest. Same rules as the old vpn netns.
+          networking.nftables.enable = true;
+          networking.nftables.tables.killswitch = {
+            family = "inet";
+            content = ''
+              chain output {
+                type filter hook output priority 0; policy drop;
+                oifname "lo" accept
+                oifname "tailscale0" accept
+                # tailscaled's bypass mark: control, DERP, WireGuard to the exit node.
+                meta mark & 0x00ff0000 == 0x00080000 accept
+                # SLiRP's subnet: replies to caddy's forwards.
+                ip daddr 10.0.2.0/24 accept
+              }
+            '';
+          };
+
+          users.users.media = {
+            uid = mediaUid;
+            group = "media";
+            isSystemUser = true;
+            # nixflix points each app's user at its own data dir; they share one.
+            home = lib.mkForce "/var/empty";
+          };
+          users.groups.media.gid = lib.mkForce mediaUid;
+
+          nixflix =
+            let
+              arr = {
+                enable = true;
+                config = {
+                  apiKey = secret "arr-api-key";
+                  hostConfig = {
+                    bindAddress = "0.0.0.0";
+                    authenticationMethod = "external";
+                    username = null;
+                    password = null;
+                  };
+                };
+              };
+              writer = {
+                user = "media";
+                group = "media";
+              };
+            in
+            {
+              enable = true;
+              mediaDir = media;
+              downloadsDir = downloads;
+
+              sonarr = arr // writer // { mediaDirs = [ "${media}/Shows" "${media}/Anime" ]; };
+              radarr = arr // writer // { mediaDirs = [ "${media}/Movies" ]; };
+              lidarr = arr // writer // { mediaDirs = [ "${media}/Music" ]; };
+              prowlarr = arr;
+              flaresolverr.enable = true;
+
+              # nixflix requires credentials here; Transmission has RPC auth off.
+              downloadarr.transmission = {
+                enable = true;
+                port = ports.transmission;
+                username = "media";
+                password = "";
+              };
+
+              slskd = writer // {
+                enable = true;
+                # nixflix's own WireGuard VPN; the whole guest is on Mullvad instead.
+                vpn.enable = false;
+                username = "isaac";
+                password = secret "slskd-password";
+                apiKey = secret "slskd-api-key";
+                settings = {
+                  web.ip_address = "0.0.0.0";
+                  web.authentication.disabled = true;
+                  soulseek = {
+                    username = secret "soulseek-username";
+                    password = secret "soulseek-password";
+                  };
+                };
+              };
+
+              seerr = {
+                enable = true;
+                apiKey = secret "seerr-api-key";
+                bindAddress = "0.0.0.0";
+              };
+
+              aurral = writer // {
+                enable = true;
+                # ponytail: nixflix needs Aurral 3.1+, luna's nixpkgs pin has 2.13.
+                # Drop this (and nixflix's unfollowed nixpkgs) once it catches up.
+                package = inputs.nixflix.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.aurral;
+                apiKey = secret "aurral-api-key";
+                libraryDir = "${media}/Aurral";
+                settings.users.admin = {
+                  username = "isaac";
+                  role = "admin";
+                  password = secret "aurral-password";
+                };
+              };
+
+              navidrome = {
+                enable = true;
+                settings.Address = "0.0.0.0";
+                users.Isaac = {
+                  userName = "isaac";
+                  isAdmin = true;
+                  password = secret "navidrome-password";
+                };
+              };
+
+              jellyfin = {
+                enable = true;
+                apiKey = secret "jellyfin-api-key";
+                # Transcodes go here, not to the tmpfs root.
+                cacheDir = "/var/lib/jellyfin-cache";
+                # caddy arrives through SLiRP's gateway.
+                network.knownProxies = [ "10.0.2.2" ];
+                users.isaac = {
+                  password = secret "jellyfin-password";
+                  policy.isAdministrator = true;
+                };
+                # Anime as its own library, not folded into Shows.
+                libraries.Shows.paths = lib.mkForce [ "${media}/Shows" ];
+                libraries.Anime = {
+                  collectionType = "tvshows";
+                  paths = [ "${media}/Anime" ];
+                };
+              };
+            };
+
+          # nixflix's API sync deletes whatever the flake does not declare. These
+          # areas belong to the apps' UIs instead (docs/adr/0010), so their sync
+          # units are off. jellyfin-system-config stays: jellyfin-plugins, and
+          # through it the users and libraries, require it.
+          systemd.services = lib.genAttrs [
+            "prowlarr-indexers"
+            "sonarr-delayprofiles"
+            "radarr-delayprofiles"
+            "lidarr-delayprofiles"
+            "sonarr-mediamanagement"
+            "radarr-mediamanagement"
+            "lidarr-mediamanagement"
+            "sonarr-metadata"
+            "radarr-metadata"
+            "lidarr-metadata"
+            "lidarr-qualityprofiles"
+            "lidarr-metadataprofiles"
+            "lidarr-metadataprovider"
+            "lidarr-naming"
+            "jellyfin-metadata-config"
+            "jellyfin-branding-config"
+          ] (_: { enable = lib.mkForce false; }) // {
+            jellyfin.environment.JELLYFIN_PublishedServerUrl = "https://jellyfin.${lan.httpsDomain}";
+
+            # Nothing in the nixpkgs module pulls transmission-setup in, and
+            # BindPaths= fails on the dirs it creates.
+            transmission.requires = [ "transmission-setup.service" ];
+
+            # No NixOS module for it. Its links to Transmission and the arrs,
+            # and its own login, are set in its UI.
+            cleanuparr = {
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network.target" ];
+              environment = {
+                CLEANUPARR_CONFIG_PATH = "/var/lib/cleanuparr";
+                PORT = toString ports.cleanuparr;
+              };
+              serviceConfig = {
+                ExecStart = lib.getExe pkgs.cleanuparr;
+                User = "media";
+                Group = "media";
+                StateDirectory = "cleanuparr";
+                Restart = "on-failure";
+              };
+            };
+          };
+
+          # nixflix makes the library roots root:media; luna's Samba and NFS
+          # users write there as uid 1000, so keep that owner.
+          systemd.tmpfiles.settings =
+            let
+              own = path: { ${path}.d.user = lib.mkForce "media"; };
+            in
+            {
+              "10-nixflix" = own media // own downloads;
+              "10-sonarr" = own "${media}/Shows" // own "${media}/Anime";
+              "10-radarr" = own "${media}/Movies";
+              "10-lidarr" = own "${media}/Music";
+            };
+
+          services.transmission = {
+            enable = true;
+            package = pkgs.transmission_4;
+            user = "media";
+            group = "media";
+            downloadDirPermissions = "775";
+            settings = {
+              download-dir = "${downloads}/torrent/complete";
+              incomplete-dir = "${downloads}/torrent/incomplete";
+              incomplete-dir-enabled = true;
+              umask = "002";
+              # A Gated App: caddy (via SLiRP) and the arrs on loopback only.
+              rpc-bind-address = "0.0.0.0";
+              rpc-authentication-required = false;
+              rpc-whitelist-enabled = false;
+              rpc-host-whitelist-enabled = false;
+            };
+          };
+        };
+
+      hostConfig.lanVhosts.services =
+        lib.genAttrs gated (svc: {
+          upstream = "127.0.0.1:${toString ports.${svc}}";
+          sharedLogin = true;
+          # The name slskd always had here.
+          subdomain = lib.mkIf (svc == "slskd") "soulseek";
+        })
+        // lib.genAttrs ungated (svc: {
+          upstream = "127.0.0.1:${toString ports.${svc}}";
+        });
+
+      # Public on purpose, so not a lanVhost. Its Cloudflare record is DNS-only
+      # at the WAN IP and caddy gets the cert over the forwarded 80/443, like
+      # homeassistant.monkeymeat.xyz. Proxying it through Cloudflare would break
+      # TLS (the free edge cert covers one subdomain level, not jellyfin.luna)
+      # and Cloudflare's terms bar serving video through their proxy anyway.
+      services.caddy.virtualHosts = {
+        "jellyfin.${lan.httpsDomain}".extraConfig = "reverse_proxy 127.0.0.1:${toString ports.jellyfin}";
+        "http://jellyfin.${lan.domain}".extraConfig = "redir https://jellyfin.${lan.httpsDomain}{uri} 308";
+      };
+    };
+}

@@ -20,6 +20,10 @@ _Avoid_: using it for the current deployment — that is the **Hermes Stack**; a
 The NixOS microVM on lunaServer (microvm.nix, `nixosModules.paperclipVm`) running the Paperclip server and, as its subprocesses, every Paperclip agent. Its state is the host's `/mnt/raidDrive/paperclip`, shared in at `/paperclip`. See docs/adr/0009.
 _Avoid_: "the paperclip container" — the docker stack it replaced; confusing it with the **Hermes VM**, which is a different, retired libvirt guest.
 
+**Media VM**:
+The NixOS microVM on lunaServer that is the whole media server: Jellyfin, Navidrome, the arrs, Prowlarr, the download clients and the request apps (Seerr, Aurral). Everything it sends to the internet leaves through a Mullvad exit node, and how its apps reach each other is declared in the flake, not clicked together. The media library and downloads stay on the host and are shared in.
+_Avoid_: "the arr stack" — the docker compose stack it replaced, which held only the arrs; "arr VM", which undersells that Jellyfin and Navidrome live in it too.
+
 **Secret**:
 A credential (password, API key, sync key) that must never appear in the git repo unencrypted nor in any host's world-readable nix store.
 _Avoid_: calling nix-store-visible values "secrets" — once interpolated into a built config they are public to every local user.
@@ -97,6 +101,18 @@ _Avoid_: "dummy plug", "fake monitor", "headless display" — all three imply a 
 The Navidrome library presented as an ordinary directory tree by httpdirfs, mounted per-user at `~/mnt/navidrome` by `navidrome-mount.service` and used as mpd's `music_directory`. It is a filesystem view of the Subsonic API, not a copy and not a sync — nothing is stored locally except httpdirfs' segment cache. See docs/adr/0008.
 _Avoid_: calling it a sync or a download; also "the NFS music share", which is the thing it replaced.
 
+**Shared Login**:
+The one sign-in, with a single shared account, that a LAN visitor passes before reaching any **Gated App**. Signing in once in a browser covers every Gated App at once. Tailnet devices never see it.
+_Avoid_: "SSO" — that implies per-person identities, which this deliberately does not have; "auth" on its own, which also means each app's own login.
+
+**Gated App**:
+A LAN-only web app on lunaServer whose own login is switched off, so the **Shared Login** is its only lock: a LAN visitor signs in, a tailnet device goes straight through, the internet gets a 403. Sonarr, Radarr, Lidarr, Prowlarr and the download clients are Gated Apps.
+_Avoid_: "private app", "internal".
+
+**Ungated App**:
+A LAN-only web app on lunaServer that the **Shared Login** does not cover, so LAN and tailnet visitors both reach it directly and only its own login protects it. Seerr, Aurral and Navidrome are Ungated Apps: the people who request or play media need no admin credentials, and Subsonic clients (the **Navidrome Mount** among them) could not pass a login page anyway.
+_Avoid_: "public" — on lunaServer that means internet-facing (Jellyfin, Home Assistant, Minecraft), and an Ungated App still refuses the internet.
+
 ## Relationships
 
 - The **Hermes Stack** runs every **Hermes Profile** in one container; its dashboard on 9119 fronts all of them at once, and each profile's API server gets its own port.
@@ -124,6 +140,9 @@ _Avoid_: calling it a sync or a download; also "the NFS music share", which is t
 - `steamShortcuts` is bound to isaac, so the **Stream Session** has no **Non-Steam Shortcuts** and no **Proton Tiles**.
 - mpd on every desktop reads the **Navidrome Mount** rather than `/mnt/media/Music`; the NFS mount stays for games and emulators, not for music.
 - the **Navidrome Mount** reaches Navidrome by its LAN vhost, so it works from a laptop over tailscale — `100.64.0.0/10` is in `lanVhosts.allowedRanges` for exactly this kind of reason.
+- Every web app in the **Media VM** is a **Gated App** or an **Ungated App**, except Jellyfin, which is public.
+- On lunaServer a tailnet device is trusted more than a LAN one: it skips the **Shared Login**, a LAN device does not. The tailnet is where Isaac's own devices are; the LAN is shared with everyone in the house.
+- The connections between **Media VM** apps (indexer sync, download clients, root folders, request-app links, libraries) are declared in the flake and put back on every boot. Most of the rest (indexers, profiles, naming) belongs to their UIs; the exceptions are in docs/adr/0010.
 - mpd playback through the **Navidrome Mount** does not move Navidrome's play counts or stars: streaming is not scrobbling, and nothing here calls `/rest/scrobble`.
 
 
@@ -138,3 +157,4 @@ _Avoid_: calling it a sync or a download; also "the NFS music share", which is t
 - "hernes-vm" was used once as a typo; the canonical retired component is **Hermes VM**, implementation name `hermes-vm`.
 - "LTS" was used while discussing the guest OS; resolved to Debian stable, not Ubuntu LTS. Moot since docs/adr/0007 — the image is `debian:13.4`-based, so the guest OS is the same either way.
 - "profile" is overloaded across this repo's tooling; in any Hermes context it means a **Hermes Profile** and never a shell, browser or nix profile.
+- "public" was used for Seerr and Aurral meaning "reachable on the network without the shared login", not internet-facing; resolved to **Ungated App**. Unqualified "public" keeps its internet-facing meaning.

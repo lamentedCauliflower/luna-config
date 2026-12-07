@@ -7,7 +7,6 @@
     }:
     {
       imports = [
-        self.nixosModules.arrStackContainer
         self.nixosModules.docker
         self.nixosModules.dockerAutoUpdate
         # Obselete

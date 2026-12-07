@@ -90,6 +90,17 @@
                         example = "127.0.0.1:8989";
                         description = "host:port caddy reverse-proxies to.";
                       };
+
+                      sharedLogin = lib.mkOption {
+                        type = lib.types.bool;
+                        default = false;
+                        description = ''
+                          Make this a Gated App (CONTEXT.md): visitors from
+                          `sharedLogin.trustedRanges` and requests carrying an arr
+                          API key go straight through, every other allowed visitor
+                          signs in to the Shared Login first.
+                        '';
+                      };
                     };
                   }
                 )
@@ -97,11 +108,57 @@
             };
           };
 
+          options.hostConfig.lanVhosts.sharedLogin = {
+            upstream = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "host:port of the Shared Login's forward-auth server; set by nixosModules.sharedLogin.";
+            };
+
+            trustedRanges = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ "100.64.0.0/10" ];
+              description = ''
+                Sources that skip the Shared Login: the tailnet, which holds only
+                Isaac's own devices, while the LAN is shared (docs/adr/0010).
+              '';
+            };
+          };
+
+          config.assertions = [
+            {
+              assertion = lib.all (svc: !svc.sharedLogin) (builtins.attrValues cfg.services) || cfg.sharedLogin.upstream != null;
+              message = "A lanVhost sets sharedLogin but nixosModules.sharedLogin is not imported.";
+            }
+          ];
+
           config.services.caddy.virtualHosts = lib.concatMapAttrs (
             _: svc:
             let
               local = "http://${svc.subdomain}.${cfg.domain}";
               secure = "${svc.subdomain}.${cfg.httpsDomain}";
+
+              # `route` keeps forward_auth ahead of reverse_proxy as written,
+              # instead of leaving it to caddy's directive order. An arr checks
+              # an API key itself, so a request carrying one needs no login and
+              # LAN API clients (Home Assistant, phone apps) keep working.
+              proxy =
+                if svc.sharedLogin then
+                  ''
+                    @login {
+                      not remote_ip ${lib.concatStringsSep " " cfg.sharedLogin.trustedRanges}
+                      not header X-Api-Key *
+                      not query apikey=*
+                    }
+                    route {
+                      forward_auth @login ${cfg.sharedLogin.upstream} {
+                        uri /api/auth/caddy
+                      }
+                      reverse_proxy ${svc.upstream}
+                    }
+                  ''
+                else
+                  "reverse_proxy ${svc.upstream}";
 
               # Two mutually exclusive `handle` blocks rather than a trailing bare
               # `respond`: caddy sorts directives by its own table, and handle/handle
@@ -113,7 +170,7 @@
               gated = ''
                 @lan remote_ip ${lib.concatStringsSep " " cfg.allowedRanges}
                 handle @lan {
-                  reverse_proxy ${svc.upstream}
+                  ${proxy}
                 }
                 handle {
                   respond "Not available outside the LAN" 403

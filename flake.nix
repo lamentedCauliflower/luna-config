@@ -78,6 +78,11 @@
       inputs.microvm.follows = "microvm";
     };
 
+    # Declares the Media VM's apps and the connections between them
+    # (features/media-vm.nix, docs/adr/0010). nixpkgs deliberately not
+    # followed: the Media VM takes Aurral from nixflix's own pin.
+    nixflix.url = "github:kiriwalawren/nixflix";
+
     # Mirror of ferro/runway on Ferromancer. Source only: containers/runway.nix
     # builds the Worker's image from its Dockerfile.
     runway = {
