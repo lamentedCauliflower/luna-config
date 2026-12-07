@@ -139,7 +139,7 @@ _Avoid_: "public" — on lunaServer that means internet-facing (Jellyfin, Home A
 - the **Stream Session** runs as `streamer`, never as isaac, because Steam is single-instance per user and would otherwise capture a `steam` launched at the desk.
 - `steamShortcuts` is bound to isaac, so the **Stream Session** has no **Non-Steam Shortcuts** and no **Proton Tiles**.
 - mpd on every desktop reads the **Navidrome Mount** rather than `/mnt/media/Music`; the NFS mount stays for games and emulators, not for music.
-- the **Navidrome Mount** reaches Navidrome by its LAN vhost, so it works from a laptop over tailscale — `100.64.0.0/10` is in `lanVhosts.allowedRanges` for exactly this kind of reason.
+- the **Navidrome Mount** reaches Navidrome by its LAN vhost, so it works from a laptop over tailscale — the tailnet ranges are in `lanVhosts.allowedRanges` for exactly this kind of reason.
 - Every web app in the **Media VM** is a **Gated App** or an **Ungated App**, except Jellyfin, which is public.
 - On lunaServer a tailnet device is trusted more than a LAN one: it skips the **Shared Login**, a LAN device does not. The tailnet is where Isaac's own devices are; the LAN is shared with everyone in the house.
 - The connections between **Media VM** apps (indexer sync, download clients, root folders, request-app links, libraries) are declared in the flake and put back on every boot. Most of the rest (indexers, profiles, naming) belongs to their UIs; the exceptions are in docs/adr/0010.

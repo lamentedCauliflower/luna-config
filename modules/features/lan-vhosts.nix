@@ -62,12 +62,13 @@
                 "192.168.0.0/24"
                 "172.16.0.0/12"
                 "100.64.0.0/10"
+                "fd7a:115c:a1e0::/48"
               ];
               description = ''
                 Source ranges allowed to reach a LAN vhost; everything else gets a
                 403. Covers loopback, the LAN itself, docker's bridge networks
                 (containers resolve these names through luna's dnsmasq and so arrive from
-                172.16/12, not from loopback) and tailscale's CGNAT range.
+                172.16/12, not from loopback) and the tailnet's addresses, v4 and v6.
               '';
             };
 
@@ -117,10 +118,16 @@
 
             trustedRanges = lib.mkOption {
               type = lib.types.listOf lib.types.str;
-              default = [ "100.64.0.0/10" ];
+              default = [
+                "100.64.0.0/10"
+                "fd7a:115c:a1e0::/48"
+              ];
               description = ''
-                Sources that skip the Shared Login: the tailnet, which holds only
-                Isaac's own devices, while the LAN is shared (docs/adr/0010).
+                Sources that skip the Shared Login: the tailnet (both its v4 and v6
+                addresses), which holds only Isaac's own devices, while the LAN is
+                shared (docs/adr/0010). Tailnet traffic routed to luna's LAN address
+                keeps its tailnet source: luna is the subnet router and delivers it
+                locally, without the SNAT it applies to forwarded traffic.
               '';
             };
           };
