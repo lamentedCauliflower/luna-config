@@ -293,8 +293,11 @@
                 apiKey = secret "jellyfin-api-key";
                 # Transcodes go here, not to the tmpfs root.
                 cacheDir = "/var/lib/jellyfin-cache";
-                # caddy arrives through SLiRP's gateway.
+                # caddy arrives through SLiRP's gateway, at the guest's own
+                # address: nixflix's default binds 127.0.0.1 only, which
+                # SLiRP's forward can't reach. Empty binds every address.
                 network.knownProxies = [ "10.0.2.2" ];
+                network.localNetworkAddresses = [ ];
                 users.isaac = {
                   password = secret "jellyfin-password";
                   policy.isAdministrator = true;
