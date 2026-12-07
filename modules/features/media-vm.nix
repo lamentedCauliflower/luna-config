@@ -62,9 +62,10 @@
       };
       secret = credential: { _secret = "/run/credentials/@system/${credential}"; };
 
-      # nl-ams-wg-201.mullvad.ts.net. IP, not hostname: nothing resolves
-      # before the tunnel is up, and the kill switch holds DNS until it is.
-      exitNode = "100.123.199.85";
+      # A Mullvad node by name, not its tailnet IP: Tailscale renumbers them,
+      # and a stale IP is no exit node at all, so the kill switch cuts the
+      # guest off. The name is looked up in the netmap, needing no DNS.
+      exitNode = "nl-ams-wg-201.mullvad.ts.net";
 
       # The owner the linuxserver images (PUID/PGID 1000) wrote the library
       # and downloads with, so no chown: every app that writes them runs as it.
@@ -163,12 +164,18 @@
           services.tailscale = {
             enable = true;
             authKeyFile = "/run/credentials/@system/tailscale-auth-key";
+            # Login can't name the exit node (no netmap yet), so `tailscale
+            # set` picks it once logged in, on every tailscaled start. --reset
+            # lets a re-login drop the old exit node without complaint.
             extraUpFlags = [
+              "--reset"
               "--hostname=luna-media"
-              "--exit-node=${exitNode}"
-              "--exit-node-allow-lan-access"
               "--accept-dns=false"
               "--shields-up"
+            ];
+            extraSetFlags = [
+              "--exit-node=${exitNode}"
+              "--exit-node-allow-lan-access"
             ];
           };
           # Resolved through the tunnel. SLiRP's resolver would ask luna's,
