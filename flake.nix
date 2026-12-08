@@ -79,9 +79,11 @@
     };
 
     # Declares the Media VM's apps and the connections between them
-    # (features/media-vm.nix, docs/adr/0010). nixpkgs deliberately not
-    # followed: the Media VM takes Aurral from nixflix's own pin.
-    nixflix.url = "github:kiriwalawren/nixflix";
+    # (features/media-vm.nix, docs/adr/0010).
+    nixflix = {
+      url = "github:kiriwalawren/nixflix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # Runway catalogue and its firstVIEW Worker (features/runway.nix).
     runway = {

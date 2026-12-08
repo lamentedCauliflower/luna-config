@@ -21,7 +21,7 @@ The retired NixOS microVM on lunaServer that ran the Paperclip server and, as it
 _Avoid_: "the paperclip container" — the docker stack it replaced; confusing it with the **Hermes VM**, which is a different, retired libvirt guest.
 
 **Media VM**:
-The NixOS microVM on lunaServer that is the whole media server: Jellyfin, Navidrome, the arrs, Prowlarr, the download clients and the request apps (Seerr, Aurral). Everything it sends to the internet leaves through a Mullvad exit node, and how its apps reach each other is declared in the flake, not clicked together. The media library and downloads stay on the host and are shared in.
+The NixOS microVM on lunaServer that is the whole media server: Jellyfin, Navidrome, the arrs, Prowlarr, the download clients and the request app (Seerr). Everything it sends to the internet leaves through a Mullvad exit node, and how its apps reach each other is declared in the flake, not clicked together. The media library and downloads stay on the host and are shared in.
 _Avoid_: "the arr stack" — the docker compose stack it replaced, which held only the arrs; "arr VM", which undersells that Jellyfin and Navidrome live in it too.
 
 **Secret**:
@@ -110,7 +110,7 @@ A LAN-only web app on lunaServer whose own login is switched off, so the **Share
 _Avoid_: "private app", "internal".
 
 **Ungated App**:
-A LAN-only web app on lunaServer that the **Shared Login** does not cover, so LAN and tailnet visitors both reach it directly and only its own login protects it. Seerr, Aurral and Navidrome are Ungated Apps: the people who request or play media need no admin credentials, and Subsonic clients (the **Navidrome Mount** among them) could not pass a login page anyway.
+A LAN-only web app on lunaServer that the **Shared Login** does not cover, so LAN and tailnet visitors both reach it directly and only its own login protects it. Seerr and Navidrome are Ungated Apps: the people who request or play media need no admin credentials, and Subsonic clients (the **Navidrome Mount** among them) could not pass a login page anyway.
 _Avoid_: "public" — on lunaServer that means internet-facing (Jellyfin, Home Assistant, Minecraft), and an Ungated App still refuses the internet.
 
 ## Relationships

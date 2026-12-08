@@ -74,7 +74,7 @@ The **Hermes VM** (`modules/features/hermes-vm.nix`, ADR 0001) is deprecated and
 
 ## Media VM
 
-The whole media server (Jellyfin, Navidrome, the arrs, Prowlarr, qBittorrent, slskd, Cleanuparr, Seerr, Aurral) is one microVM, `features/media-vm.nix`, ADR 0010. There is no arr docker stack and no native jellyfin/navidrome/transmission module any more; don't add them back.
+The whole media server (Jellyfin, Navidrome, the arrs, Prowlarr, qBittorrent, slskd, Cleanuparr, Seerr) is one microVM, `features/media-vm.nix`, ADR 0010. There is no arr docker stack and no native jellyfin/navidrome/transmission module any more; don't add them back.
 
 - **nixflix** (`inputs.nixflix`) wires the apps to each other through their APIs, one oneshot unit per area, and each unit **deletes whatever isn't declared**. Areas that belong to the UIs have their unit switched off with `systemd.services.<unit>.enable = lib.mkForce false` in the module; re-enabling one wipes UI-made entries in that area on its first run.
 - Its only way in is SLiRP port forwards on luna's `127.0.0.1`; that is what makes it safe for the Gated Apps' own logins to be off. Never give it a tap/bridge without a guest firewall in front.

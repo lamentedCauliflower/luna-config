@@ -21,7 +21,6 @@
         slskd = 5030;
         cleanuparr = 11011;
         seerr = 5055;
-        aurral = 3001;
         navidrome = 4533;
         jellyfin = 8096;
       };
@@ -38,7 +37,6 @@
       # Ungated Apps keep their own login. Jellyfin is public instead.
       ungated = [
         "seerr"
-        "aurral"
         "navidrome"
       ];
 
@@ -53,8 +51,6 @@
         seerr-api-key = "mediaSeerrApiKey";
         # The one the desktops' Navidrome Mount already logs in with.
         navidrome-password = "navidromePassword";
-        aurral-api-key = "mediaAurralApiKey";
-        aurral-password = "mediaAurralPassword";
         slskd-password = "mediaSlskdPassword";
         slskd-api-key = "mediaSlskdApiKey";
         soulseek-username = "soulseekUsername";
@@ -250,7 +246,7 @@
                 serverConfig = {
                   LegalNotice.Accepted = true;
                   # A Gated App: no login for caddy (through SLiRP's subnet) or
-                  # for the arrs and Aurral (on loopback).
+                  # for the arrs (on loopback).
                   Preferences.WebUI = {
                     Address = "*";
                     LocalHostAuth = false;
@@ -281,20 +277,6 @@
                 enable = true;
                 apiKey = secret "seerr-api-key";
                 bindAddress = "0.0.0.0";
-              };
-
-              aurral = writer // {
-                enable = true;
-                # ponytail: nixflix needs Aurral 3.1+, luna's nixpkgs pin has 2.13.
-                # Drop this (and nixflix's unfollowed nixpkgs) once it catches up.
-                package = inputs.nixflix.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.aurral;
-                apiKey = secret "aurral-api-key";
-                libraryDir = "${media}/Aurral";
-                settings.users.admin = {
-                  username = "isaac";
-                  role = "admin";
-                  password = secret "aurral-password";
-                };
               };
 
               navidrome = {
@@ -353,39 +335,6 @@
             "jellyfin-branding-config"
           ] (_: { enable = lib.mkForce false; }) // {
             jellyfin.environment.JELLYFIN_PublishedServerUrl = "https://jellyfin.${lan.httpsDomain}";
-
-            # nixflix wires Aurral to Prowlarr and slskd, not to qBittorrent.
-            # yt-dlp is on by default in Aurral; off here.
-            aurral-downloaders = {
-              description = "Point Aurral at qBittorrent and turn yt-dlp off";
-              after = [ "aurral-setup.service" ];
-              requires = [ "aurral-setup.service" ];
-              wantedBy = [ "multi-user.target" ];
-              serviceConfig = {
-                Type = "oneshot";
-                RemainAfterExit = true;
-              };
-              script = ''
-                ${lib.getExe pkgs.curl} -sS --fail-with-body -X POST \
-                  --variable 'key@/run/credentials/@system/aurral-api-key' \
-                  --expand-header 'X-Api-Key: {{key:trim}}' \
-                  -H 'Content-Type: application/json' \
-                  --data-binary ${
-                    lib.escapeShellArg (
-                      builtins.toJSON {
-                        integrations = {
-                          qbittorrent = {
-                            enabled = true;
-                            url = "http://127.0.0.1:${toString ports.qbittorrent}";
-                          };
-                          ytdlp.enabled = false;
-                        };
-                      }
-                    )
-                  } \
-                  http://127.0.0.1:${toString ports.aurral}/api/settings
-              '';
-            };
 
             # Picks the exit node from the netmap on every tailscaled start:
             # ${exitNode}, else its city, else its country, else any Mullvad
