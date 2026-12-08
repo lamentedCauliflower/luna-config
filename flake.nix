@@ -83,6 +83,12 @@
     # followed: the Media VM takes Aurral from nixflix's own pin.
     nixflix.url = "github:kiriwalawren/nixflix";
 
+    # Runway catalogue and its firstVIEW Worker (features/runway.nix).
+    runway = {
+      url = "github:lamentedCauliflower/runway";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # CreamLinux ships default.nix/package.nix, not a flake, so it is consumed
     # with `import` (see features/games/creamapi.nix).
     creamlinux = {

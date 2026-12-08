@@ -896,8 +896,29 @@
         "nur": "nur",
         "nvf": "nvf",
         "open-code": "open-code",
+        "runway": "runway",
         "sops-nix": "sops-nix",
         "stylix": "stylix"
+      }
+    },
+    "runway": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796718397,
+        "narHash": "sha256-6VTw9F2ZIN9SDWfnbjtFQRFnxeeY4uwGM061m09ZYPY=",
+        "owner": "lamentedCauliflower",
+        "repo": "runway",
+        "rev": "b9e22e36d096cd1b44e09c1d0c5a1a45a0300415",
+        "type": "github"
+      },
+      "original": {
+        "owner": "lamentedCauliflower",
+        "repo": "runway",
+        "type": "github"
       }
     },
     "sops-nix": {
