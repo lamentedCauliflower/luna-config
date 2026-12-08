@@ -17,11 +17,12 @@
 
       services.dnsmasq = {
         enable = true;
-        # luna itself keeps resolving through networking.nameservers/tailscale.
+        # luna itself keeps resolving through networking.nameservers.
         resolveLocalQueries = false;
         settings = {
-          # luna's resolv.conf is tailscale's 100.100.100.100, which forwards
-          # the tailnet's queries back here: a loop. Name the upstreams.
+          # Name the upstreams rather than read resolv.conf: on a node that takes
+          # tailnet DNS it is 100.100.100.100, which forwards the tailnet's
+          # queries back here, a loop.
           no-resolv = true;
           server = [
             "1.1.1.1"
@@ -41,7 +42,7 @@
         };
       };
 
-      # luna itself resolves through tailscale/public DNS, where these names
+      # luna itself resolves through public DNS, where these names
       # don't exist. /etc/hosts lets luna's own processes reach them anyway,
       # independent of any resolver being up.
       networking.hosts.${ip} = map (s: "${s.subdomain}.${vhosts.httpsDomain}") (

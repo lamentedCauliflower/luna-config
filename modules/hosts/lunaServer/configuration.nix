@@ -67,6 +67,11 @@
       # node, LAN routes, ssh). Same reusable key as the Media VM's node.
       sops.secrets.arrTailscaleAuthKey = { };
       services.tailscale.authKeyFile = config.sops.secrets.arrTailscaleAuthKey.path;
+      # luna resolves through networking.nameservers, not MagicDNS: the tailnet's
+      # global resolvers are Mullvad's, which this ISP routes nowhere (!N), and
+      # with them every lookup on luna failed, auto-upgrade included. `set`, not
+      # an up flag, so it also lands on a node that is already logged in.
+      services.tailscale.extraSetFlags = [ "--accept-dns=false" ];
 
       nix.settings.experimental-features = [
         "nix-command"
