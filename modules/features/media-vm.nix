@@ -17,7 +17,7 @@
         radarr = 7878;
         lidarr = 8686;
         prowlarr = 9696;
-        transmission = 9091;
+        qbittorrent = 8282;
         slskd = 5030;
         cleanuparr = 11011;
         seerr = 5055;
@@ -31,7 +31,7 @@
         "radarr"
         "lidarr"
         "prowlarr"
-        "transmission"
+        "qbittorrent"
         "slskd"
         "cleanuparr"
       ];
@@ -243,12 +243,21 @@
               prowlarr = arr;
               flaresolverr.enable = true;
 
-              # nixflix requires credentials here; Transmission has RPC auth off.
-              downloadarr.transmission = {
+              # nixflix also adds it to the arrs and Prowlarr as their download client.
+              torrentClients.qbittorrent = writer // {
                 enable = true;
-                port = ports.transmission;
-                username = "media";
-                password = "";
+                webuiPort = ports.qbittorrent;
+                serverConfig = {
+                  LegalNotice.Accepted = true;
+                  # A Gated App: no login for caddy (through SLiRP's subnet) or
+                  # for the arrs and Aurral (on loopback).
+                  Preferences.WebUI = {
+                    Address = "*";
+                    LocalHostAuth = false;
+                    AuthSubnetWhitelistEnabled = true;
+                    AuthSubnetWhitelist = "10.0.2.0/24";
+                  };
+                };
               };
 
               slskd = writer // {
@@ -345,9 +354,38 @@
           ] (_: { enable = lib.mkForce false; }) // {
             jellyfin.environment.JELLYFIN_PublishedServerUrl = "https://jellyfin.${lan.httpsDomain}";
 
-            # Nothing in the nixpkgs module pulls transmission-setup in, and
-            # BindPaths= fails on the dirs it creates.
-            transmission.requires = [ "transmission-setup.service" ];
+            # nixflix wires Aurral to Prowlarr and slskd, not to qBittorrent.
+            # yt-dlp is on by default in Aurral; off here.
+            aurral-downloaders = {
+              description = "Point Aurral at qBittorrent and turn yt-dlp off";
+              after = [ "aurral-setup.service" ];
+              requires = [ "aurral-setup.service" ];
+              wantedBy = [ "multi-user.target" ];
+              serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+              };
+              script = ''
+                ${lib.getExe pkgs.curl} -sS --fail-with-body -X POST \
+                  --variable 'key@/run/credentials/@system/aurral-api-key' \
+                  --expand-header 'X-Api-Key: {{key:trim}}' \
+                  -H 'Content-Type: application/json' \
+                  --data-binary ${
+                    lib.escapeShellArg (
+                      builtins.toJSON {
+                        integrations = {
+                          qbittorrent = {
+                            enabled = true;
+                            url = "http://127.0.0.1:${toString ports.qbittorrent}";
+                          };
+                          ytdlp.enabled = false;
+                        };
+                      }
+                    )
+                  } \
+                  http://127.0.0.1:${toString ports.aurral}/api/settings
+              '';
+            };
 
             # Picks the exit node from the netmap on every tailscaled start:
             # ${exitNode}, else its city, else its country, else any Mullvad
@@ -436,7 +474,7 @@
               '';
             };
 
-            # No NixOS module for it. Its links to Transmission and the arrs,
+            # No NixOS module for it. Its links to qBittorrent and the arrs,
             # and its own login, are set in its UI.
             cleanuparr = {
               wantedBy = [ "multi-user.target" ];
@@ -467,25 +505,6 @@
               "10-radarr" = own "${media}/Movies";
               "10-lidarr" = own "${media}/Music";
             };
-
-          services.transmission = {
-            enable = true;
-            package = pkgs.transmission_4;
-            user = "media";
-            group = "media";
-            downloadDirPermissions = "775";
-            settings = {
-              download-dir = "${downloads}/torrent/complete";
-              incomplete-dir = "${downloads}/torrent/incomplete";
-              incomplete-dir-enabled = true;
-              umask = "002";
-              # A Gated App: caddy (via SLiRP) and the arrs on loopback only.
-              rpc-bind-address = "0.0.0.0";
-              rpc-authentication-required = false;
-              rpc-whitelist-enabled = false;
-              rpc-host-whitelist-enabled = false;
-            };
-          };
         };
 
       hostConfig.lanVhosts.services =
