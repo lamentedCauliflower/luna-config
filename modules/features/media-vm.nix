@@ -91,7 +91,7 @@
       systemd.services."microvm-virtiofsd@${name}".unitConfig.RequiresMountsFor = [ "/mnt/raidDrive" ];
 
       microvm.vms.${name}.config =
-        { pkgs, ... }:
+        { pkgs, config, ... }:
         {
           imports = [ inputs.nixflix.nixosModules.default ];
 
@@ -239,6 +239,20 @@
               prowlarr = arr;
               flaresolverr.enable = true;
 
+              # The Unique Singles plugin's Connect entry. Declared, because
+              # lidarr-notifications deletes every entry the flake does not.
+              notif.extraNotifications = [
+                {
+                  name = "Unique Singles";
+                  implementationName = "Unique Singles";
+                  lidarr = {
+                    enable = true;
+                    onReleaseImport = true;
+                    onUpgrade = true;
+                  };
+                }
+              ];
+
               # nixflix also adds it to the arrs and Prowlarr as their download client.
               torrentClients.qbittorrent = writer // {
                 enable = true;
@@ -331,6 +345,9 @@
             "lidarr-metadataprofiles"
             "lidarr-metadataprovider"
             "lidarr-naming"
+            # Lidarr's clients include the Slskd plugin's, which downloadarr
+            # can't declare: its clients go to every arr, and only Lidarr has it.
+            "lidarr-downloadclients"
             "jellyfin-metadata-config"
             "jellyfin-branding-config"
           ] (_: { enable = lib.mkForce false; }) // {
@@ -453,6 +470,33 @@
               "10-sonarr" = own "${media}/Shows" // own "${media}/Anime";
               "10-radarr" = own "${media}/Movies";
               "10-lidarr" = own "${media}/Music";
+
+              # Lidarr plugins, pinned here instead of installed from System >
+              # Plugins: Lidarr loads <dataDir>/plugins/<owner>/<repo>/
+              # Lidarr.Plugin.*.dll at start. net8.0 builds, Lidarr's runtime.
+              # To bump one: new URL, hash = "", build, paste the hash printed.
+              "10-lidarr-plugins" =
+                lib.mapAttrs'
+                  (
+                    repo: src:
+                    lib.nameValuePair "${config.services.lidarr.dataDir}/plugins/${repo}" {
+                      "L+".argument = "${src}";
+                    }
+                  )
+                  {
+                    "jtstothard/lidarr-plugin-uniquesingles" = pkgs.fetchzip {
+                      url = "https://github.com/jtstothard/lidarr-plugin-uniquesingles/releases/download/1.0.2.200/Lidarr.Plugin.UniqueSingles.net8.0.zip";
+                      stripRoot = false;
+                      hash = "sha256-6OKeaPDX68WiNlL4vJBl9c4BXzuGRfqbt9d3CJtGUKo=";
+                    };
+                    # Its indexer, download client and delay profile protocol
+                    # are set in Lidarr's UI.
+                    "allquiet-hub/Lidarr.Plugin.Slskd" = pkgs.fetchzip {
+                      url = "https://github.com/allquiet-hub/Lidarr.Plugin.Slskd/releases/download/v1.1.7.0/Lidarr.Plugin.Slskd.net8.0.zip";
+                      stripRoot = false;
+                      hash = "sha256-NBqMBsoborbads22+54O14UMgKDRLjBG0YGnN1mhXLQ=";
+                    };
+                  };
             };
         };
 
