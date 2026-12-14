@@ -113,7 +113,7 @@
               skills = [ research ];
               dailyCostCap = 30;
               prompt = ''
-                Data PRDs go to orion, backend PRDs to ferris. Propose, with research behind it, before you decide.
+                Data PRDs go to orion, backend PRDs to ferris, UI PRDs to lumen. Propose, with research behind it, before you decide.
               '';
             };
 
@@ -151,6 +151,27 @@
               '' + plannerResearch;
             };
 
+            lumen = {
+              role = "planner";
+              title = "Frontend Architect";
+              description = "Plans the web UI: HTML, CSS and plain JavaScript modules served by the backend, and tickets it for tess.";
+              model = "anthropic/claude-opus-5-5";
+              thinking = "high";
+              extensions = [ anthropicAuth ];
+              reportsTo = "arlo";
+              skills = [ research ];
+              dailyCostCap = 20;
+              prompt = ''
+                The UI is plain ES modules, HTML and CSS with no framework, no build step and no
+                runtime dependency, its types in JSDoc checked by `tsc --checkJs` (the repository's
+                ADRs). Its look and behaviour are the Operator's: tickets reproduce the prototype the
+                PRD links to and never redesign it; a change to the look goes to the Operator.
+                Build on the backend's `/api` as it is; a change it needs is a backend ticket for
+                ferris's planning, so comment it on the PRD and Escalate. Assign UI tickets to tess
+                and documentation tickets to quill.
+              '' + plannerResearch;
+            };
+
             jory = {
               role = "implementer";
               title = "Data Engineer";
@@ -173,6 +194,24 @@
               skills = [ ponytail ];
               prompt = ''
                 Load the ponytail skill before writing code. Run `cargo test` and `cargo clippy` before every push.
+              '';
+            };
+
+            tess = {
+              role = "implementer";
+              title = "Frontend Engineer";
+              description = "Implements UI tickets in plain JavaScript, HTML and CSS, with Playwright tests.";
+              # Reads images, so it can check its own screenshots against the prototype's.
+              model = "anthropic/claude-sonnet-5-5";
+              thinking = "high";
+              extensions = [ anthropicAuth ];
+              reportsTo = "lumen";
+              prompt = ''
+                Write the UI as plain ES modules with JSDoc types; never add a framework, a bundler or
+                a runtime dependency. Match the prototype the ticket links to: take screenshots with
+                Playwright, read them, compare them with the prototype's, and attach them to the pull
+                request. Run `tsc --noEmit`, `biome ci --error-on-warnings` and the Playwright tests
+                before every push.
               '';
             };
 
