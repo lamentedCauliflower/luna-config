@@ -353,6 +353,35 @@
           ] (_: { enable = lib.mkForce false; }) // {
             jellyfin.environment.JELLYFIN_PublishedServerUrl = "https://jellyfin.${lan.httpsDomain}";
 
+            # Lidarr plugins, pinned here instead of installed from System >
+            # Plugins: Lidarr loads <dataDir>/plugins/<owner>/<repo>/
+            # Lidarr.Plugin.*.dll at start. net8.0 builds, Lidarr's runtime.
+            # To bump one: new URL, hash = "", build, paste the hash printed.
+            # Linked by Lidarr itself (as media), not tmpfiles: root-owned dirs
+            # under its media-owned dataDir are an unsafe path transition, which
+            # fails nixflix-setup-dirs and with it every nixflix app.
+            lidarr.preStart = lib.concatStrings (
+              lib.mapAttrsToList
+                (repo: src: ''
+                  mkdir -p ${config.nixflix.lidarr.dataDir}/plugins/${dirOf repo}
+                  ln -sfn ${src} ${config.nixflix.lidarr.dataDir}/plugins/${repo}
+                '')
+                {
+                  "jtstothard/lidarr-plugin-uniquesingles" = pkgs.fetchzip {
+                    url = "https://github.com/jtstothard/lidarr-plugin-uniquesingles/releases/download/1.0.2.200/Lidarr.Plugin.UniqueSingles.net8.0.zip";
+                    stripRoot = false;
+                    hash = "sha256-6OKeaPDX68WiNlL4vJBl9c4BXzuGRfqbt9d3CJtGUKo=";
+                  };
+                  # Its indexer, download client and delay profile protocol
+                  # are set in Lidarr's UI.
+                  "allquiet-hub/Lidarr.Plugin.Slskd" = pkgs.fetchzip {
+                    url = "https://github.com/allquiet-hub/Lidarr.Plugin.Slskd/releases/download/v1.1.7.0/Lidarr.Plugin.Slskd.net8.0.zip";
+                    stripRoot = false;
+                    hash = "sha256-NBqMBsoborbads22+54O14UMgKDRLjBG0YGnN1mhXLQ=";
+                  };
+                }
+            );
+
             # Picks the exit node from the netmap on every tailscaled start:
             # ${exitNode}, else its city, else its country, else any Mullvad
             # node. Only ever a *.mullvad.ts.net node, so it can't route the
@@ -470,33 +499,6 @@
               "10-sonarr" = own "${media}/Shows" // own "${media}/Anime";
               "10-radarr" = own "${media}/Movies";
               "10-lidarr" = own "${media}/Music";
-
-              # Lidarr plugins, pinned here instead of installed from System >
-              # Plugins: Lidarr loads <dataDir>/plugins/<owner>/<repo>/
-              # Lidarr.Plugin.*.dll at start. net8.0 builds, Lidarr's runtime.
-              # To bump one: new URL, hash = "", build, paste the hash printed.
-              "10-lidarr-plugins" =
-                lib.mapAttrs'
-                  (
-                    repo: src:
-                    lib.nameValuePair "${config.services.lidarr.dataDir}/plugins/${repo}" {
-                      "L+".argument = "${src}";
-                    }
-                  )
-                  {
-                    "jtstothard/lidarr-plugin-uniquesingles" = pkgs.fetchzip {
-                      url = "https://github.com/jtstothard/lidarr-plugin-uniquesingles/releases/download/1.0.2.200/Lidarr.Plugin.UniqueSingles.net8.0.zip";
-                      stripRoot = false;
-                      hash = "sha256-6OKeaPDX68WiNlL4vJBl9c4BXzuGRfqbt9d3CJtGUKo=";
-                    };
-                    # Its indexer, download client and delay profile protocol
-                    # are set in Lidarr's UI.
-                    "allquiet-hub/Lidarr.Plugin.Slskd" = pkgs.fetchzip {
-                      url = "https://github.com/allquiet-hub/Lidarr.Plugin.Slskd/releases/download/v1.1.7.0/Lidarr.Plugin.Slskd.net8.0.zip";
-                      stripRoot = false;
-                      hash = "sha256-NBqMBsoborbads22+54O14UMgKDRLjBG0YGnN1mhXLQ=";
-                    };
-                  };
             };
         };
 
