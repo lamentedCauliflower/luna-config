@@ -21,8 +21,8 @@ The retired NixOS microVM on lunaServer that ran the Paperclip server and, as it
 _Avoid_: "the paperclip container" — the docker stack it replaced; confusing it with the **Hermes VM**, which is a different, retired libvirt guest.
 
 **Media VM**:
-The NixOS microVM on lunaServer that is the whole media server: Jellyfin, Navidrome, the arrs, Prowlarr, the download clients and the request app (Seerr). Everything it sends to the internet leaves through a Mullvad exit node, and how its apps reach each other is declared in the flake, not clicked together. The media library and downloads stay on the host and are shared in.
-_Avoid_: "the arr stack" — the docker compose stack it replaced, which held only the arrs; "arr VM", which undersells that Jellyfin and Navidrome live in it too.
+The NixOS microVM on lunaServer that is the whole media server: Jellyfin, the arrs, Prowlarr, the download clients and the request app (Seerr). Everything it sends to the internet leaves through a Mullvad exit node, and how its apps reach each other is declared in the flake, not clicked together. The media library and downloads stay on the host and are shared in.
+_Avoid_: "the arr stack" — the docker compose stack it replaced, which held only the arrs; "arr VM", which undersells that Jellyfin lives in it too.
 
 **Secret**:
 A credential (password, API key, sync key) that must never appear in the git repo unencrypted nor in any host's world-readable nix store.
@@ -97,10 +97,6 @@ _Avoid_: calling it a "remote desktop" (nothing is being mirrored — the sessio
 The framebuffer `kwin_wayland --virtual` renders into, fixed at 1920x1080 when the compositor starts. It is not a display: no DRM device, no CRTC, no EDID, nothing a monitor could ever show. Its geometry cannot change without restarting the compositor, and Sunshine's `output_name` is global, so there is exactly one per **Stream Session**.
 _Avoid_: "dummy plug", "fake monitor", "headless display" — all three imply a connector that this deliberately does not use.
 
-**Navidrome Mount**:
-The Navidrome library presented as an ordinary directory tree by httpdirfs, mounted per-user at `~/mnt/navidrome` by `navidrome-mount.service` and used as mpd's `music_directory`. It is a filesystem view of the Subsonic API, not a copy and not a sync — nothing is stored locally except httpdirfs' segment cache. See docs/adr/0008.
-_Avoid_: calling it a sync or a download; also "the NFS music share", which is the thing it replaced.
-
 **Shared Login**:
 The one sign-in, with a single shared account, that a LAN visitor passes before reaching any **Gated App**. Signing in once in a browser covers every Gated App at once. Tailnet devices never see it.
 _Avoid_: "SSO" — that implies per-person identities, which this deliberately does not have; "auth" on its own, which also means each app's own login.
@@ -110,7 +106,7 @@ A LAN-only web app on lunaServer whose own login is switched off, so the **Share
 _Avoid_: "private app", "internal".
 
 **Ungated App**:
-A LAN-only web app on lunaServer that the **Shared Login** does not cover, so LAN and tailnet visitors both reach it directly and only its own login protects it. Seerr and Navidrome are Ungated Apps: the people who request or play media need no admin credentials, and Subsonic clients (the **Navidrome Mount** among them) could not pass a login page anyway.
+A LAN-only web app on lunaServer that the **Shared Login** does not cover, so LAN and tailnet visitors both reach it directly and only its own login protects it. Seerr is an Ungated App: the people who request media need no admin credentials.
 _Avoid_: "public" — on lunaServer that means internet-facing (Jellyfin, Home Assistant, Minecraft), and an Ungated App still refuses the internet.
 
 ## Relationships
@@ -138,12 +134,10 @@ _Avoid_: "public" — on lunaServer that means internet-facing (Jellyfin, Home A
 - mewoSteamdeck is the streaming client: `nixosModules.moonlight` installs Moonlight and surfaces it as a **Game Mode Tile**, so the **Stream Session** on cleoDesktop is reachable from Gaming Mode without entering **Desktop Mode**.
 - the **Stream Session** runs as `streamer`, never as isaac, because Steam is single-instance per user and would otherwise capture a `steam` launched at the desk.
 - `steamShortcuts` is bound to isaac, so the **Stream Session** has no **Non-Steam Shortcuts** and no **Proton Tiles**.
-- mpd on every desktop reads the **Navidrome Mount** rather than `/mnt/media/Music`; the NFS mount stays for games and emulators, not for music.
-- the **Navidrome Mount** reaches Navidrome by its LAN vhost, so it works from a laptop over tailscale — the tailnet ranges are in `lanVhosts.allowedRanges` for exactly this kind of reason.
+- mpd on every desktop reads `/mnt/media/Music` off the NFS mount, the same files Jellyfin serves.
 - Every web app in the **Media VM** is a **Gated App** or an **Ungated App**, except Jellyfin, which is public.
 - On lunaServer a tailnet device is trusted more than a LAN one: it skips the **Shared Login**, a LAN device does not. The tailnet is where Isaac's own devices are; the LAN is shared with everyone in the house.
 - The connections between **Media VM** apps (indexer sync, download clients, root folders, request-app links, libraries) are declared in the flake and put back on every boot. Most of the rest (indexers, profiles, naming) belongs to their UIs; the exceptions are in docs/adr/0010.
-- mpd playback through the **Navidrome Mount** does not move Navidrome's play counts or stars: streaming is not scrobbling, and nothing here calls `/rest/scrobble`.
 
 
 ## Example Dialogue

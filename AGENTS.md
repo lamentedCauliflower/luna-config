@@ -54,7 +54,7 @@ Each `hosts/<h>/default.nix` declares `flake.nixosConfigurations.<name>` and pul
 
 ## Build / apply
 
-Uses `nh` (not raw `nixos-rebuild`). `NH_FLAKE` is set to `/mnt/raidDrive/isaac/luna-config` on the server — that is the deploy checkout path, **not** this repo's working dir.
+Uses `nh` (not raw `nixos-rebuild`). `NH_FLAKE` is `github:lamentedCauliflower/luna-config` on every host, so a bare `nh os ...` builds pushed master, not this working dir.
 
 - Build only (safe check): `nh os build` or `nixos-rebuild build --flake .#<host>`
 - Validate flake: `nix flake check`
@@ -74,7 +74,7 @@ The **Hermes VM** (`modules/features/hermes-vm.nix`, ADR 0001) is deprecated and
 
 ## Media VM
 
-The whole media server (Jellyfin, Navidrome, the arrs, Prowlarr, qBittorrent, slskd, Cleanuparr, Seerr) is one microVM, `features/media-vm.nix`, ADR 0010. There is no arr docker stack and no native jellyfin/navidrome/transmission module any more; don't add them back.
+The whole media server (Jellyfin, the arrs, Prowlarr, qBittorrent, slskd, Cleanuparr, Seerr) is one microVM, `features/media-vm.nix`, ADR 0010. There is no arr docker stack and no native jellyfin/transmission module and no Navidrome any more; don't add them back.
 
 - **nixflix** (`inputs.nixflix`) wires the apps to each other through their APIs, one oneshot unit per area, and each unit **deletes whatever isn't declared**. Areas that belong to the UIs have their unit switched off with `systemd.services.<unit>.enable = lib.mkForce false` in the module; re-enabling one wipes UI-made entries in that area on its first run.
 - Its only way in is SLiRP port forwards on luna's `127.0.0.1`; that is what makes it safe for the Gated Apps' own logins to be off. Never give it a tap/bridge without a guest firewall in front.
@@ -96,4 +96,3 @@ Managed by **sops-nix** (see `docs/adr/0002`). `secrets/secrets.yaml` is age-enc
 - Commit and push straight to `master`, never a branch: hosts auto-upgrade from `github:lamentedCauliflower/luna-config` master, so a branch never deploys.
 - One concern per module file; let `import-tree` pick it up rather than editing import lists.
 - `nixos-unstable`; `system.stateVersion = "25.11"`.
-- `flakePath` / deploy path is `/mnt/raidDrive/${username}/luna-config`.

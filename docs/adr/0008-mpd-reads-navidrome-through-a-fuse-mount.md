@@ -1,5 +1,7 @@
 # MPD Reads Navidrome Through A FUSE Mount, Not A Subsonic-Aware Daemon
 
+**Superseded.** Navidrome was removed from the **Media VM**, so the Navidrome Mount is gone and mpd reads `/mnt/media/Music` over NFS again.
+
 Music on the desktops used to come off the NFS export: `services.mpd.musicDirectory` was `/mnt/media/Music`, the same files lunaServer hands to Navidrome. That works at the desk and nowhere else — the NFS mount is `nofail`, so a laptop away from the LAN simply has an empty library, and the two halves of the setup (mpd's tag cache, Navidrome's play counts and stars) drift apart because they index the same files twice. The library should have one reader, and it should be reachable over tailscale.
 
 mpd has no Subsonic backend and is never going to grow one. The three ways out are a different daemon, a bridge, or a filesystem.

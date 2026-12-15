@@ -1,7 +1,7 @@
 { inputs, ... }:
 {
-  # The Media VM (CONTEXT.md): Jellyfin, Navidrome, the arrs, Prowlarr, the
-  # download clients and the request apps in one NixOS microVM. Everything it
+  # The Media VM (CONTEXT.md): Jellyfin, the arrs, Prowlarr, the download
+  # clients and the request apps in one NixOS microVM. Everything it
   # sends to the internet leaves through a Mullvad exit node, and nixflix
   # declares how its apps reach each other. Why: docs/adr/0010.
   flake.nixosModules.mediaVm =
@@ -21,7 +21,6 @@
         slskd = 5030;
         cleanuparr = 11011;
         seerr = 5055;
-        navidrome = 4533;
         jellyfin = 8096;
       };
       # Gated Apps: their own login is off, the Shared Login stands in for it.
@@ -35,10 +34,7 @@
         "cleanuparr"
       ];
       # Ungated Apps keep their own login. Jellyfin is public instead.
-      ungated = [
-        "seerr"
-        "navidrome"
-      ];
+      ungated = [ "seerr" ];
 
       # Host sops secret for each guest credential. They reach the guest over
       # fw_cfg as systemd system credentials (as in docs/adr/0009), so they
@@ -49,8 +45,6 @@
         jellyfin-api-key = "mediaJellyfinApiKey";
         jellyfin-password = "mediaJellyfinPassword";
         seerr-api-key = "mediaSeerrApiKey";
-        # The one the desktops' Navidrome Mount already logs in with.
-        navidrome-password = "navidromePassword";
         slskd-password = "mediaSlskdPassword";
         slskd-api-key = "mediaSlskdApiKey";
         soulseek-username = "soulseekUsername";
@@ -291,16 +285,6 @@
                 enable = true;
                 apiKey = secret "seerr-api-key";
                 bindAddress = "0.0.0.0";
-              };
-
-              navidrome = {
-                enable = true;
-                settings.Address = "0.0.0.0";
-                users.Isaac = {
-                  userName = "isaac";
-                  isAdmin = true;
-                  password = secret "navidrome-password";
-                };
               };
 
               jellyfin = {
