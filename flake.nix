@@ -91,6 +91,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The site designers browse the runway catalogue on (features/runway-site.nix).
+    # Its own runway input points at ferro's LAN gitea; follow ours instead.
+    runway-site = {
+      url = "github:lamentedCauliflower/runway-site";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.runway.follows = "runway";
+    };
+
     # CreamLinux ships default.nix/package.nix, not a flake, so it is consumed
     # with `import` (see features/games/creamapi.nix).
     creamlinux = {

@@ -45,6 +45,7 @@
         self.nixosModules.ferromancer
         self.nixosModules.taskchampionSyncServer
         self.nixosModules.runway
+        self.nixosModules.runwaySite
 
       ];
 
