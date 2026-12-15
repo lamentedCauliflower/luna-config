@@ -86,7 +86,7 @@
                 path = "skills/ponytail";
               };
             };
-            # Claude subscription OAuth: shapes requests when the key is an sk-ant-oat token.
+            # Claude subscription OAuth: shapes requests when the key is an sk-ant-oat token. Its Agents run uncapped (dailyCostCap = null).
             anthropicAuth = {
               npm = {
                 name = "@gotgenes/pi-anthropic-auth";
@@ -109,9 +109,9 @@
               model = "anthropic/claude-opus-5-5";
               thinking = "xhigh";
               extensions = [ anthropicAuth ];
+              dailyCostCap = null;
               chat.enable = true;
               skills = [ research ];
-              dailyCostCap = 30;
               prompt = ''
                 Data PRDs go to orion, backend PRDs to ferris, UI PRDs to lumen. Propose, with research behind it, before you decide.
               '';
@@ -124,9 +124,9 @@
               model = "anthropic/claude-opus-5-5";
               thinking = "high";
               extensions = [ anthropicAuth ];
+              dailyCostCap = null;
               reportsTo = "arlo";
               skills = [ research ];
-              dailyCostCap = 20;
               prompt = ''
                 Every schema you plan is in domain-key normal form and fifth normal form: state each
                 table's keys, domains and the join dependencies you checked. Constraints live in the
@@ -141,9 +141,9 @@
               model = "anthropic/claude-opus-5-5";
               thinking = "high";
               extensions = [ anthropicAuth ];
+              dailyCostCap = null;
               reportsTo = "arlo";
               skills = [ research ];
-              dailyCostCap = 20;
               prompt = ''
                 Prefer Rust for the backend unless research shows a clear reason not to, and say it
                 on the plan. Build on orion's schemas; never redesign them. Assign backend tickets
@@ -158,9 +158,9 @@
               model = "anthropic/claude-opus-5-5";
               thinking = "high";
               extensions = [ anthropicAuth ];
+              dailyCostCap = null;
               reportsTo = "arlo";
               skills = [ research ];
-              dailyCostCap = 20;
               prompt = ''
                 The UI is plain ES modules, HTML and CSS with no framework, no build step and no
                 runtime dependency, its types in JSDoc checked by `tsc --checkJs` (the repository's
@@ -205,6 +205,7 @@
               model = "anthropic/claude-sonnet-5-5";
               thinking = "high";
               extensions = [ anthropicAuth ];
+              dailyCostCap = null;
               reportsTo = "lumen";
               prompt = ''
                 Write the UI as plain ES modules with JSDoc types; never add a framework, a bundler or
@@ -249,6 +250,7 @@
               model = "anthropic/claude-sonnet-5-5";
               thinking = "high";
               extensions = [ anthropicAuth ];
+              dailyCostCap = null;
               reportsTo = "arlo";
               prompt = ''
                 Your pull requests change documentation only, so skip test-first; check that every
