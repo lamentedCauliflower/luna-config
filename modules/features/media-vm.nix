@@ -274,6 +274,11 @@
                 settings = {
                   web.ip_address = "0.0.0.0";
                   web.authentication.disabled = true;
+                  # Lidarr's Slskd plugin deletes imported downloads through
+                  # slskd's API.
+                  remote_file_management = true;
+                  # slskd applies the mode to folders too: they need x bits.
+                  transfers.download.destination.permissions.mode = "775";
                   soulseek = {
                     username = secret "soulseek-username";
                     password = secret "soulseek-password";
