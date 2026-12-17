@@ -17,6 +17,7 @@
         # self.nixosModules.octoprintContainer # unused on luna
         self.nixosModules.hermesContainer
         self.nixosModules.minecraftContainer
+        self.nixosModules.audiomuseContainer
       ];
 
     };

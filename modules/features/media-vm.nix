@@ -312,6 +312,13 @@
                   collectionType = "tvshows";
                   paths = [ "${media}/Anime" ];
                 };
+                # Its backend is containers/audiomuse.nix on luna's 127.0.0.1,
+                # which SLiRP's gateway address reaches. Only BackendUrl is
+                # declared; the rest of its settings stay the UI's.
+                plugins."AudioMuse AI" = {
+                  enable = true;
+                  config.BackendUrl = "http://10.0.2.2:8000";
+                };
               };
             };
 
