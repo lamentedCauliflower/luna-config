@@ -129,11 +129,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797045365,
-        "narHash": "sha256-28Mrlp79s5/ZA+IZ3qeFvrc5bHHtQqEA7ZEoWd3n2SY=",
+        "lastModified": 1797332494,
+        "narHash": "sha256-BBa9soIXQ3VHTvDMyNm0btr6Y3LvG1y2dmb6uVShC5c=",
         "owner": "lamentedCauliflower",
         "repo": "ferromancer",
-        "rev": "22283a10540514f8de931afc70a959aa0d09bd38",
+        "rev": "f476fb50c35c7948605f4f39aa42a25e668894f7",
         "type": "github"
       },
       "original": {
