@@ -60,6 +60,9 @@
           vcpu = 8;
           memory = 12288;
           maxConcurrentRuns = 3;
+          # GiB. Runs filled the default 40. Sparse, on the RAID: with state (10), the Nix store (20) and swap (9),
+          # the VM's images stay within 1 TiB. Only sizes a new image: an existing one is grown by hand.
+          workspacesSize = 960;
         };
 
         # Resolves conflicts at the front of a Merge Queue (ADR 0005); required with reviewers. juno, the backend implementer, since most repos are Rust.
