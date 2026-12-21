@@ -222,6 +222,7 @@
         gh
         nixos-firewall-tool
         tea
+        bubblewrap
       ];
 
       security.polkit.enable = true;
