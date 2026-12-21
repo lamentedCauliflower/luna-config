@@ -8,10 +8,10 @@
       #   nix hash convert --hash-algo sha256 --to sri <printed-hash>
       # Not in nixpkgs; this wraps the upstream Linux x64 AppImage. The app's
       # own electron-updater can't replace a store path, so bump here.
-      version = "0.4.1";
+      version = "0.9.3";
       src = pkgs.fetchurl {
         url = "https://github.com/amosblomqvist/learnharness/releases/download/v${version}/LearnHarness-${version}-x86_64.AppImage";
-        hash = "sha256-n8aA23BE2DD7yePDAbuWcLc29jo22bYivln2toh3DNg=";
+        hash = "sha256-iJwRAax6dotveQITTmVx9EjIIDgmb7hH/qlxtmFfJ6I=";
       };
 
       appimageContents = pkgs.appimageTools.extract {
