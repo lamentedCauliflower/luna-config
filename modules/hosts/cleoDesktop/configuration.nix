@@ -74,6 +74,8 @@
       };
 
       home-manager.users.${username} = {
+        imports = [ self.homeModules.zeroshot ];
+
         monitors = {
           left = "HDMI-A-1";
           middle = "desc:AOC AG276QZD2 RK2RAJA006244";
