@@ -13,6 +13,7 @@
         self.nixosModules.nixGc
 
         self.nixosModules.docker
+        self.nixosModules.loopforgeContainer
         self.nixosModules.libVirt
 
         self.nixosModules.sshServer
