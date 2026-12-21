@@ -324,7 +324,7 @@
 
           # nixflix's API sync deletes whatever the flake does not declare. These
           # areas belong to the apps' UIs instead (docs/adr/0010), so their sync
-          # units are off. jellyfin-system-config stays: jellyfin-plugins, and
+          # units are off. jellyfin-system stays: jellyfin-plugins, and
           # through it the users and libraries, require it.
           systemd.services = lib.genAttrs [
             "prowlarr-indexers"
@@ -344,8 +344,11 @@
             # Lidarr's clients include the Slskd plugin's, which downloadarr
             # can't declare: its clients go to every arr, and only Lidarr has it.
             "lidarr-downloadclients"
-            "jellyfin-metadata-config"
-            "jellyfin-branding-config"
+            "jellyfin-metadata"
+            "jellyfin-branding"
+            "prowlarr-notifications"
+            "seerr-network"
+            "seerr-metadata"
           ] (_: { enable = lib.mkForce false; }) // {
             jellyfin.environment.JELLYFIN_PublishedServerUrl = "https://jellyfin.${lan.httpsDomain}";
 
