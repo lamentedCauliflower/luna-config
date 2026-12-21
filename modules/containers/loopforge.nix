@@ -132,6 +132,9 @@
           pkgs.git
           pkgs.bash
           pkgs.curl
+          # Workspaces run in bwrap; without it every workspace_open fails
+          # with 'exec: "bwrap": executable file not found in $PATH'.
+          pkgs.bubblewrap
           "/home/${username}/.nix-profile" # claude
         ];
 
