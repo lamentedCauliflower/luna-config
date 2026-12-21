@@ -30,6 +30,13 @@
     {
       virtualisation.docker.enable = true;
 
+      # Workspace sandboxes reach the runner's per-turn gateway (approval hook,
+      # MCP) at host.docker.internal:<random port>. The firewall drops that by
+      # default, and every tool call then fails after 120 s with "平台网关长时间
+      # 不可用". Sandboxes can now reach every 0.0.0.0 listener on cleo, but not
+      # loopback-only ones like the platform itself.
+      networking.firewall.trustedInterfaces = [ "docker0" ];
+
       systemd.tmpfiles.rules = [ "d ${dataDir} 0700 root root -" ];
 
       # Platform (web UI + API) and its MySQL. The docker socket is mounted, as
