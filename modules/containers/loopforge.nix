@@ -136,6 +136,10 @@
           # with 'exec: "bwrap": executable file not found in $PATH'.
           pkgs.bubblewrap
           "/home/${username}/.nix-profile" # claude
+          # Everything in systemPackages, for sandboxes. A PATH set in
+          # LoopForge's sandbox settings replaces this one rather than
+          # extending it, and the store paths above change on every rebuild.
+          "/run/current-system/sw"
         ];
 
         # Always the build the platform bundles; the runner self-updates from
