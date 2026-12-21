@@ -100,6 +100,12 @@
       # ${username}'s own `claude` login (subscription), which the platform
       # container can't use: it only takes an API key.
       #
+      # DeepSeek Harness is API-key only, so it has no reason to be here: it is
+      # bundled in the platform image and runs there. Don't add it to this
+      # PATH: npm's dsh answers --version under nixpkgs node (22 and 24) but
+      # dies at boot (its addon patches node internals), so the runner would
+      # advertise it and then fail every task.
+      #
       # Bind once: Settings -> Execution machines -> connect a new machine, then
       #   mkdir -p ${runnerHome}
       #   echo AGENTFLOW_RUNNER_BOOTSTRAP_TOKEN=bind-... > ${runnerHome}/.env
