@@ -860,11 +860,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797368361,
-        "narHash": "sha256-n+Qspq2Xf0XUw9ZrWtkcaytHIt5efr+OpIIDkZZHgRs=",
+        "lastModified": 1797562584,
+        "narHash": "sha256-QFrRj1lItOmqQKlGSo+liR3cEJ+fsUX042BAUZ2V0fM=",
         "owner": "lamentedCauliflower",
         "repo": "runway-site",
-        "rev": "7f911a426b8256e54267f3e51dc614d0a9197b53",
+        "rev": "64b4b46e82e6d1f8a92e92f7454f82c7a5c12a36",
         "type": "github"
       },
       "original": {
