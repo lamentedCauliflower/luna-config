@@ -253,6 +253,14 @@
                 webuiPort = ports.qbittorrent;
                 serverConfig = {
                   LegalNotice.Accepted = true;
+                  # No cap on active torrents, connections or upload slots.
+                  BitTorrent.Session = {
+                    QueueingSystemEnabled = false;
+                    MaxConnections = -1;
+                    MaxConnectionsPerTorrent = -1;
+                    MaxUploads = -1;
+                    MaxUploadsPerTorrent = -1;
+                  };
                   # A Gated App: no login for caddy (through SLiRP's subnet) or
                   # for the arrs (on loopback).
                   Preferences.WebUI = {
