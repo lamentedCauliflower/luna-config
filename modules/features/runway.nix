@@ -21,7 +21,10 @@
         worker.enable = true;
         api = {
           enable = true;
-          publicUrl = "https://runway.${config.hostConfig.lanVhosts.httpsDomain}";
+          # Public: Renditions are served on runway-site's vhost under this
+          # name (features/runway-site.nix), so designers outside the LAN
+          # load them. Every other /v1 path stays on the LAN vhost below.
+          publicUrl = "https://runway.monkeymeat.xyz";
           # The default, 8081, is ferromancer's.
           adminListen = "127.0.0.1:8082";
         };

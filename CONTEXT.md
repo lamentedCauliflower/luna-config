@@ -107,7 +107,7 @@ _Avoid_: "private app", "internal".
 
 **Ungated App**:
 A LAN-only web app on lunaServer that the **Shared Login** does not cover, so LAN and tailnet visitors both reach it directly and only its own login protects it. Seerr is an Ungated App: the people who request media need no admin credentials.
-_Avoid_: "public" — on lunaServer that means internet-facing (Jellyfin, Home Assistant, Minecraft), and an Ungated App still refuses the internet.
+_Avoid_: "public" — on lunaServer that means internet-facing (Jellyfin, Home Assistant, Minecraft, runway-site), and an Ungated App still refuses the internet.
 
 ## Relationships
 
