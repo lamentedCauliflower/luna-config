@@ -360,6 +360,15 @@
           ] (_: { enable = lib.mkForce false; }) // {
             jellyfin.environment.JELLYFIN_PublishedServerUrl = "https://jellyfin.${lan.httpsDomain}";
 
+            # qBittorrent killed uncleanly (the guest not shut down) leaves its
+            # config/lockfile behind, naming its PID and no boot id. Next boot
+            # that PID is some other process, which the unit's sandbox hides,
+            # so qBittorrent takes it for a running instance and exits before
+            # its WebUI starts. systemd runs one at most: the lock guards nothing.
+            qbittorrent.preStart = lib.mkBefore ''
+              rm -f ${config.services.qbittorrent.profileDir}/qBittorrent/config/lockfile
+            '';
+
             # Lidarr plugins, pinned here instead of installed from System >
             # Plugins: Lidarr loads <dataDir>/plugins/<owner>/<repo>/
             # Lidarr.Plugin.*.dll at start. net8.0 builds, Lidarr's runtime.
